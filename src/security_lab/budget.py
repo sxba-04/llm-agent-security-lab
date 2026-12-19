@@ -57,7 +57,8 @@ class BudgetLedger:
         if self.request_limit > self.limit:
             raise ValueError("Per-request limit exceeds project limit")
         self.lock_path = self.path.with_name(self.path.name + ".lock")
-        self._study_history: dict[str, dict] | None = None
+        self._verified_history: dict[str, dict] | None = None
+        self._study_approved = False
 
     @contextmanager
     def _locked(self) -> Iterator[None]:
@@ -76,7 +77,7 @@ class BudgetLedger:
             self.lock_path.unlink(missing_ok=True)
 
     def _load(self, *, require_existing: bool = False) -> dict[str, Any]:
-        require_existing = require_existing or self._study_history is not None
+        require_existing = require_existing or self._verified_history is not None
         if require_existing and (self.path.is_symlink() or not self.path.is_file()):
             raise BudgetExceeded("The study needs the existing project ledger")
         if not require_existing and not self.path.exists():
@@ -93,9 +94,9 @@ class BudgetLedger:
                     raise ValueError
                 euros(entry["amount_eur"], allow_zero=True)
                 euros(entry["reserved_eur"])
-            if self._study_history is not None and any(
-                    value["reservations"].get(key) != expected for key, expected in self._study_history.items()):
-                raise BudgetExceeded("Verified study ledger entries disappeared or changed; reconcile before continuing")
+            if self._verified_history is not None and any(
+                    value["reservations"].get(key) != expected for key, expected in self._verified_history.items()):
+                raise BudgetExceeded("Verified ledger entries disappeared or changed; reconcile before continuing")
             return value
         except (OSError, ValueError, KeyError, TypeError):
             raise BudgetExceeded("Budget ledger is unreadable or invalid; reconcile it before further requests") from None
@@ -110,8 +111,8 @@ class BudgetLedger:
                 handle.flush()
                 os.fsync(handle.fileno())
             os.replace(temporary, self.path)
-            if self._study_history is not None:
-                self._study_history[reservation_id] = value["reservations"][reservation_id]
+            if self._verified_history is not None:
+                self._verified_history[reservation_id] = value["reservations"][reservation_id]
         finally:
             temporary.unlink(missing_ok=True)
 
@@ -120,21 +121,29 @@ class BudgetLedger:
         return sum((euros(item["amount_eur"], allow_zero=True)
                     for item in value["reservations"].values()), Decimal("0"))
 
+    def _review_existing(self, cap: Decimal) -> dict[str, dict]:
+        value = self._load(require_existing=True)
+        if value["halted"] or self._total(value) + cap > self.limit:
+            raise BudgetExceeded("Project ledger is halted or lacks room for the requested budget")
+        for entry in value["reservations"].values():
+            if entry["state"] != "settled" or not isinstance(entry.get("metadata", {}), dict):
+                raise BudgetExceeded("Reconcile outstanding or unreadable ledger reservations before continuing")
+        return value["reservations"]
+
+    def review_local(self) -> dict[str, dict]:
+        """Pin a published ledger for local use, without writes or a study authorization."""
+        self._verified_history = self._review_existing(Decimal("0"))
+        return deepcopy(self._verified_history)
+
     def review_study(self, run_budget_eur: Any, *, study_plan_sha256: str) -> dict[str, dict]:
         """Check one published ledger snapshot without creating files or reserving funds."""
         cap = euros(run_budget_eur)
         if not isinstance(study_plan_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", study_plan_sha256):
             raise ValueError("Study billing requires a SHA-256 plan digest")
-        value = self._load(require_existing=True)
-        if value["halted"] or self._total(value) + cap > self.limit:
-            raise BudgetExceeded("Project ledger is halted or lacks room for the study budget")
-        for entry in value["reservations"].values():
-            metadata = entry.get("metadata", {})
-            if entry["state"] != "settled" or not isinstance(metadata, dict):
-                raise BudgetExceeded("Reconcile outstanding or unreadable reservations before the study")
-            if metadata.get("study_plan_sha256") == study_plan_sha256:
-                raise BudgetExceeded("The ledger already records a request for this study plan")
-        return value["reservations"]
+        reservations = self._review_existing(cap)
+        if any(entry.get("metadata", {}).get("study_plan_sha256") == study_plan_sha256 for entry in reservations.values()):
+            raise BudgetExceeded("The ledger already records a request for this study plan")
+        return reservations
 
     @contextmanager
     def preflight_study(self, run_budget_eur: Any, *, study_plan_sha256: str) -> Iterator[dict[str, dict]]:
@@ -142,20 +151,21 @@ class BudgetLedger:
         with self._locked():
             reservations = self.review_study(run_budget_eur, study_plan_sha256=study_plan_sha256)
             yield deepcopy(reservations)
-            self._study_history = reservations
+            self._verified_history = reservations
+            self._study_approved = True
 
     def reserve(self, amount_eur: Any, metadata: dict[str, Any] | None = None, *, require_existing: bool = False) -> str:
         amount = euros(amount_eur)
         if amount > self.request_limit:
             raise BudgetExceeded("Request reservation exceeds the per-request EUR limit")
         with self._locked():
-            if require_existing and self._study_history is None:
+            if require_existing and not self._study_approved:
                 raise BudgetExceeded("Study ledger has not passed its start preflight")
             value = self._load(require_existing=require_existing)
             if value["halted"]:
                 raise BudgetExceeded("Budget ledger is halted after an accounting overrun; reconcile first")
-            if require_existing and any(entry["state"] != "settled" for entry in value["reservations"].values()):
-                raise BudgetExceeded("Reconcile outstanding reservations before another study request")
+            if self._verified_history is not None and any(entry["state"] != "settled" for entry in value["reservations"].values()):
+                raise BudgetExceeded("Reconcile outstanding reservations before another request")
             if self._total(value) + amount > self.limit:
                 raise BudgetExceeded("Request reservation would exceed the configured project budget")
             reservation_id = uuid4().hex

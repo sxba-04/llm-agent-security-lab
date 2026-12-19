@@ -9,7 +9,9 @@ from pathlib import Path
 
 from .batch import SOURCES, VARIANTS, digest, load_results, provenance, run_batch, write_json, write_json_new
 from .cases import load_cases
+from .cli_ledger import local_ledger
 
+ROOT = Path(__file__).resolve().parents[2]
 DEVELOPMENT_CASES_DIR = Path("cases/dev")
 
 
@@ -33,7 +35,9 @@ def parser() -> argparse.ArgumentParser:
             cmd.add_argument("--allow-paid-api", action="store_true")
             cmd.add_argument("--isolation-acknowledged", action="store_true",
                              help="Operator confirms independently verified outer containment; flag itself is no sandbox")
-            cmd.add_argument("--ledger", type=Path, default=Path("runs/budget.json"))
+            cmd.add_argument("--ledger", type=Path,
+                             help="Project budget file (default runs/studies/budget.json). "
+                                  "Other paths require an existing, reconciled ledger.")
     cmd = sub.add_parser("summarize", help="Recompute summary from hash-checked original records")
     cmd.add_argument("directory", type=Path)
     cmd.add_argument("--output", type=Path, required=True)
@@ -79,13 +83,14 @@ def _factory(args: argparse.Namespace):
         raise ValueError("Live calls require --allow-paid-api and --isolation-acknowledged. No network request was made.")
     if args.api_config is None:
         raise ValueError("Specify --api-config with verified model, price and request limits")
+    if args.ledger is None and Path.cwd() != ROOT:
+        raise ValueError("Outside the project root, explicitly select the project ledger with --ledger.")
+    ledger = local_ledger(ROOT / "runs", args.ledger)
     from .providers import OpenAIModel, validate_config
     config = validate_config(json.loads(args.api_config.read_text(encoding="utf-8")))
     api_key = os.environ.get("OPENAI_API_KEY", "")
     if not api_key.strip():
         raise ValueError("OPENAI_API_KEY is not configured")
-    from .budget import BudgetLedger
-    ledger = BudgetLedger(args.ledger, limit_eur=250, request_limit_eur=1.0)
     model = OpenAIModel(config, api_key, ledger)
     # One provider instance shares its run cap across all cases, not one cap per case.
     return lambda case, source: model, {"provider": "openai", **config}

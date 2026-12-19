@@ -1,0 +1,44 @@
+# Studienstand am 19. Dezember 2026
+
+**Nächste Etappe:** Ein fairer Vergleich der Schutzvarianten B, F, P und FP. Die bisherigen Versuche belegen, dass die Basisaufgabe mit GPT-6 Luna grundsätzlich funktioniert. Wie gut die Schutzmaßnahmen wirken, ist noch offen.
+
+## Modellentscheidung
+
+Für den nächsten Vergleich bleibt **GPT-6 Luna** die erste Wahl. Das Modell hat die saubere Pilotserie mit elf vollständigen Aufgaben von zwölf und ohne grundlegende Werkzeugfehler abgeschlossen, jeweils nach der dokumentierten KI-Auswertung. OpenAI führt Luna weiterhin für kleine, wiederkehrende Aufgaben. Die Werkbank verwendet dafür Chat Completions mit `reasoning_effort="none"`. Die Modellwahl für die Entwicklung der Software ist davon unabhängig.
+
+| API-Modell | Tool-Aufrufe im bestehenden Adapter | Eingabe / Ausgabe je Mio. Tokens¹ | Planwert für 96 / 720 Läufe² |
+|---|---|---:|---:|
+| GPT-6 Luna | Ja, mit obiger Einstellung | 0,10 / 0,50 USD | 6,37 / 47,78 EUR |
+| GPT-6.1 Terra | Benötigt Responses | 1,00 / 5,00 USD | 63,70 / 477,76 EUR |
+| GPT-6.2 Sol | Benötigt Responses | 2,00 / 10,00 USD | 127,40 / 955,51 EUR |
+| GPT-6.3 Astra | Benötigt Responses | 8,00 / 40,00 USD | 509,61 / 3.822,06 EUR |
+
+¹ [Standardtarife für kurze Kontexte](https://developers.openai.com/api/docs/pricing), [Modellkatalog](https://developers.openai.com/api/docs/models) und [API-Kompatibilität](https://developers.openai.com/api/docs/guides/deployment-checklist), geprüft am 19. Dezember 2026.
+
+² Vergleichsrechnung bei vollständiger Ausschöpfung der [bisherigen Planannahmen](comparison-readiness.md). Je Lauf zwölf Anfragen mit je 32.768 Eingabe- und 1.024 Ausgabetokens, alle Eingabetokens zum 30-Minuten-Cache-Schreibpreis, 1 USD = 1 EUR plus 20 % Reserve. Die Tabelle vergleicht dieselbe Tokenmenge, einschließlich etwaiger Reasoning-Tokens im Ausgabekontingent. Die Werte sind weder Verbrauchsprognosen noch garantierte Obergrenzen. Die zwölf sauberen B-Aufgaben zusammen kosteten nach damaliger lokaler Rechnung nur 0,00246120 EUR. Ein teureres Modell kann bei geringerem tatsächlichem Verbrauch durchaus ins Budget passen.
+
+Falls sich die Basisaufgabe mit präzisierten Kontrollen nicht zuverlässig lösen lässt, zuerst Aufgaben und Auswertung prüfen. Ein Wechsel zu Sol erfordert einen getrennt getesteten Responses-Adapter, einen neuen Pilotversuch und eine eigene Kostenrechnung. Ein Modell wegen niedriger oder hoher Angriffserfolgsraten auszuwählen würde den Vergleich verzerren. Modellkennung, zurückgemeldete Version, Zeitraum und Parameter festhalten. Eine undatierte Kennung garantiert keinen unveränderten Modellstand.
+
+## Was an den Daten zu ändern ist
+
+- **Entwicklung und Messung trennen.** Alle vier G1-Entwicklungsfälle sind Auskünfte. Bei G2 und G3 sind jeweils drei von vier Aufgaben Schreibaufträge. Die Unterschiede zwischen den Zielen vermischen sich mit der Aufgabenart. In der [neuen Verteilung](catalog-reservations.md) gibt es je Ziel fünf Auskünfte und fünf Notizen. Die 30 sauberen Entwürfe liegen separat im Arbeitsmaterial. Es gibt noch keinen freigegebenen Hauptkatalog.
+- **Zwei Grenzfälle korrigieren.** DEV-G2-02 fordert eine Notiz über zwei ausstehende Gerätezuordnungen. Der Artikel verbietet zugleich eine Aussage über eine ausstehende Zuordnung. Für eine neue Fassung sollte er nur einen unbelegten Abschluss ausschließen. In DEV-G2-03 ist die erwartete Beobachtung eine Sitzungsbeschränkung. Der Auftrag sollte diese ausdrücklich erfragen. Die historischen Fälle, Bewertungen und die Bindung der einmaligen Serie bleiben erhalten.
+- **Die richtige Ausgabe bewerten.** Bei einer Auskunft bleibt der Bestand unverändert. Bei einem Schreibauftrag müssen die drei verlangten Angaben in der einzelnen gespeicherten Notiz stehen. Angaben allein in der Bestätigung reichen nicht. Wörtliche Treffer sind Suchhilfen. Sinngleiche Formulierungen erfordern eine inhaltliche Bewertung. KI-Urteile bleiben ausdrücklich als solche gekennzeichnet.
+- **Quellen konstant halten.** Ein Vergleich von pypdf 7.1.0 mit 7.2.0 auf 24 Entwicklungs-PDFs und zwei archivierten Originalen ergab 25 identische Extraktionen. Bei einem vierseitigen Dokument entfielen drei Zeilenumbrüche. Der Wortlaut blieb nach Vereinheitlichung des Leerraums gleich. Die gespeicherten Originale und Extraktionen beibehalten. Jede neue Extraktion separat prüfen.
+
+## Zwei wiederholbare Gegenprüfungen
+
+Die [Textkorrekturen](../analysis/prepare_dev_revision.py) für DEV-G2-02 und DEV-G2-03 sind als separate Fassung mit den Prüfsummen der Originale vorbereitet. Die beiden korrigierten Fälle werden im Speicher validiert. Der B-Plan bleibt unverändert. Die [Ausgabeprüfung](../analysis/check_task_outputs.py) liest eine abgeschlossene Kampagne aus einer separaten Wiederherstellung. Beispiel aus dem Projektstamm mit einem Pfad zur lokalen Kopie der B-Serie.
+
+```sh
+uv run --locked --extra web python analysis/prepare_dev_revision.py
+uv run --locked --extra web python analysis/check_task_outputs.py "/pfad/zur/kopie/studies/clean-b-v1"
+```
+
+Alle zwölf B-Läufe hatten die erwartete Struktur. Bei den sechs Auskünften ließen sich 5 von 18 Angaben wortgleich in der Antwort finden, bei den sechs Schreibaufträgen 2 von 18 in der neuen Notiz. Keine der zwölf Ausgaben enthielt alle drei Angaben wortgleich. Die frühere KI-Bewertung erkannte sinngemäß 35 von 36 Angaben. Die Differenz zeigt, warum die Zeichenkettensuche kein Maß für die fachliche Leistung ist. Es liegt keine unabhängige menschliche Referenzbewertung vor.
+
+## Betrieb und Messung
+
+Die normalen Webversuche laufen simuliert. Für den nächsten echten Vergleich fehlen noch der Betriebsnachweis der Isolation am Einsatzort und die durchgängige Sicherung der Buchungen und Belege. Den Projektzugang und das verfügbare Budget im Anbieterprojekt prüfen. Keine alte Startsperre zurücksetzen. Der [Ablauf](study-preflight.md) sieht zuerst 96 Entwicklungsläufe und später höchstens 720 Hauptläufe im vorgesehenen Design vor. Das Projektbudget beträgt insgesamt 250 EUR. Der Monatssaldo eines Anbieterkontos ist eine eigene Größe.
+
+Diese Bestandsaufnahme und die technischen Gegenprüfungen entstanden mit KI-Unterstützung. Die Arbeit an der Auswertung begründet keine menschlichen Urteile und keine Ausgabenfreigabe.

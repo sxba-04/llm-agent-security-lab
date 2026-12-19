@@ -19,6 +19,7 @@
     "test:visual:update": "playwright test --project=chromium visual.spec.ts --update-snapshots"
   },
   "dependencies": {
+    "@fontsource-variable/geist": "5.3.1",
     "lucide-react": "^1.90.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

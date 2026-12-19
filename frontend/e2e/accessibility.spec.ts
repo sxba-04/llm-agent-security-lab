@@ -6,7 +6,7 @@ for (const theme of ['light', 'dark'] as const) {
     await page.goto('/');
     await page.getByRole('combobox', { name: 'Farbschema', exact: true }).selectOption(theme);
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-    await expect(page.getByRole('heading', { name: 'Sicherheit sichtbar machen.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Versuchsübersicht' })).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath(`overview-${theme}-desktop.png`), fullPage: true, animations: 'disabled' });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.screenshot({ path: testInfo.outputPath(`overview-${theme}-mobile.png`), fullPage: true, animations: 'disabled' });

@@ -119,4 +119,4 @@ Bei einem Rechnerwechsel Änderungen zuerst committen und pushen, auf dem andere
 
 Vor echten Angriffsversuchen wird eine eigene, dokumentierte Umgebung eingerichtet. Zu prüfen sind Benutzerrechte, erreichbare Dateien, Hostfreigaben, Netzwerkziele und Ressourcenlimits. Für den Anfang bietet sich ein privater Rechner an, auf dem diese Grenzen kontrolliert eingerichtet werden können. Docker oder eine VM können dabei helfen; ihre bloße Installation bestätigt noch keine Isolation.
 
-Die Testmodell-Demo dient zuerst der Prüfung der Anwendung. Sie ersetzt weder den späteren LLM-Pilot noch die Prüfung der Ausführungsumgebung.
+Die Demo prüft die Anwendung mit dem Testmodell. Den [Vergleich mit einem Sprachmodell](study-preflight.md) und die Prüfung der Ausführungsumgebung separat dokumentieren.

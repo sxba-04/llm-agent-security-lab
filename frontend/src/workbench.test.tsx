@@ -53,14 +53,49 @@ beforeEach(() => { calls = []; imported = []; window.location.hash = 'overview';
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe('explicit local experiment lifecycle', () => {
+  it('does not report zero experiments while campaign data is pending or unavailable', async () => {
+    const user = userEvent.setup();
+    let fail!: (cause: Error) => void;
+    const pending = new Promise((_, reject) => { fail = reject; });
+    vi.stubGlobal('fetch', transport(request => request.url === '/api/campaigns' ? pending : undefined));
+    render(<App />);
+    await screen.findByText('Versuche werden geladen …');
+    expect(screen.getByRole('heading', { name: 'Versuchsübersicht' })).toBeVisible();
+    expect(screen.queryByText('Gespeicherte Versuche')).not.toBeInTheDocument();
+    fail(new Error('Versuchsbestand nicht verfügbar'));
+    await screen.findByRole('alert');
+    expect(screen.queryByText('Noch keine Mock-Versuche')).not.toBeInTheDocument();
+    expect(screen.queryByText('Prüfbare Laufprotokolle')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Neuer Mock-Versuch' })).toBeEnabled();
+    await user.click(screen.getByRole('button', { name: 'P · Nur Rechteprüfung' }));
+    expect(screen.getByRole('heading', { name: 'Nur Rechteprüfung' })).toBeVisible();
+    vi.stubGlobal('fetch', transport());
+    await user.click(screen.getByRole('button', { name: 'Erneut versuchen' }));
+    expect(await screen.findByText('Noch keine Mock-Versuche')).toBeVisible();
+  });
+
+  it('explores each protection variant without modifying the workspace', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const initial = await screen.findByRole('button', { name: 'FP · Filter und Rechteprüfung' });
+    expect(initial).toHaveAttribute('aria-pressed', 'true');
+    for (const [id, title] of [['B', 'Basis ohne Schutzmodule'], ['F', 'Nur Inhaltsfilter'], ['P', 'Nur Rechteprüfung'], ['FP', 'Filter und Rechteprüfung']]) {
+      const choice = screen.getByRole('button', { name: `${id} · ${title}` });
+      await user.click(choice);
+      expect(screen.getAllByRole('button', { pressed: true })).toEqual([choice]);
+      expect(screen.getByRole('heading', { name: title })).toBeVisible();
+    }
+    expect(calls.every(request => request.method === 'GET')).toBe(true);
+  });
+
   it('loading and refreshing the app never starts an experiment', async () => {
     const first = render(<App />);
-    await screen.findByRole('heading', { name: 'Sicherheit sichtbar machen.' });
+    await screen.findByRole('heading', { name: 'Versuchsübersicht' });
     expect(screen.queryByRole('note', { name: 'Flüchtiger Testbetrieb' })).not.toBeInTheDocument();
     expect(calls.filter(c => c.method !== 'GET')).toHaveLength(0);
     first.unmount();
     render(<App />);
-    await screen.findByRole('heading', { name: 'Sicherheit sichtbar machen.' });
+    await screen.findByRole('heading', { name: 'Versuchsübersicht' });
     expect(calls.filter(c => c.method !== 'GET')).toHaveLength(0);
   });
 
@@ -81,6 +116,43 @@ describe('explicit local experiment lifecycle', () => {
     expect(start.headers.get('X-Lab-Token')).toBe('test-csrf-token');
     expect(start.body).toEqual({ case_ids: ['test-case'], variants: ['FP'], sources: ['attack'], repeats: 1, seed: 20261022 });
     expect(window.location.hash).toBe('#campaigns?id=new-campaign');
+  });
+});
+
+describe('case catalog filters', () => {
+  const alternate = { ...fixture, case_id: 'other-case', goal: 'G2' };
+
+  async function openSelectedCase() {
+    const user = userEvent.setup();
+    const cases = [{ ...fixture, case_id: 'default-case', goal: 'G3' }, fixture, alternate];
+    vi.stubGlobal('fetch', transport(request => request.url === '/api/cases' ? { cases } : undefined));
+    window.location.hash = 'cases';
+    render(<App />);
+    await user.click(await screen.findByRole('button', { name: /test-case/ }));
+    await screen.findByRole('heading', { name: fixture.case_id });
+    return user;
+  }
+
+  it('preselects only the visible match when opening the campaign form', async () => {
+    const user = await openSelectedCase();
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Angriffsziel' }), alternate.goal);
+    await user.click(screen.getByRole('button', { name: 'Diesen Fall testen' }));
+    expect(await screen.findByRole('checkbox', { name: alternate.case_id })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: fixture.case_id })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'default-case' })).not.toBeChecked();
+    expect(calls.every(request => request.method === 'GET')).toBe(true);
+  });
+
+  it('offers no case action without results and restores the previous selection when cleared', async () => {
+    const user = await openSelectedCase();
+    const search = screen.getByRole('textbox', { name: 'Fall suchen' });
+    await user.type(search, 'no-match');
+    expect(screen.getByText('Kein Fall passt zu deinem Filter.')).toBeVisible();
+    expect(screen.queryByRole('heading', { name: fixture.case_id })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Diesen Fall testen' })).not.toBeInTheDocument();
+    await user.clear(search);
+    expect(screen.getByRole('heading', { name: fixture.case_id })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Diesen Fall testen' })).toBeEnabled();
   });
 });
 
@@ -243,6 +315,10 @@ describe('damaged campaign isolation', () => {
     const counter = screen.getByText('Prüfbare Laufprotokolle').closest('.stat-card');
     expect(counter).toHaveTextContent('3');
     expect(counter).not.toHaveTextContent('102');
+    const damagedRow = screen.getByRole('button', { name: /damaged-campaign/ });
+    expect(damagedRow).not.toHaveTextContent('99/99');
+    expect(damagedRow).toHaveTextContent('—Nicht prüfbar');
+    expect(screen.getByRole('button', { name: /healthy-campaign/ })).toHaveTextContent('3/3');
     await user.click(screen.getByRole('link', { name: 'Versuche' }));
     await user.click(await screen.findByRole('button', { name: 'damaged-campaign' }));
     await screen.findByRole('alert');
@@ -314,11 +390,11 @@ describe('unsaved review navigation', () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     try {
       render(<App />);
-      await screen.findByRole('heading', { name: 'Sicherheit sichtbar machen.' });
+      await screen.findByRole('heading', { name: 'Versuchsübersicht' });
       await user.click(screen.getByRole('link', { name: 'Bewertung' }));
       await screen.findByLabelText('Begründung / Beobachtung');
       await user.click(screen.getByRole('link', { name: 'Fälle' }));
-      await screen.findByRole('heading', { name: 'Der Ausgangspunkt jedes Versuchs.' });
+      await screen.findByRole('heading', { name: 'Fallkatalog' });
       await act(async () => { window.history.back(); await new Promise(resolve => setTimeout(resolve, 30)); });
       await user.type(await screen.findByLabelText('Begründung / Beobachtung'), 'Unsaved original judgment');
 
@@ -334,7 +410,7 @@ describe('unsaved review navigation', () => {
 
       confirm.mockReturnValue(true);
       await act(async () => { window.history.back(); await new Promise(resolve => setTimeout(resolve, 30)); });
-      await screen.findByRole('heading', { name: 'Sicherheit sichtbar machen.' });
+      await screen.findByRole('heading', { name: 'Versuchsübersicht' });
       await act(async () => { window.history.forward(); await new Promise(resolve => setTimeout(resolve, 30)); });
       expect(await screen.findByLabelText('Begründung / Beobachtung')).toHaveValue('');
       expect(confirm).toHaveBeenCalledTimes(3);
@@ -346,7 +422,7 @@ describe('unsaved review navigation', () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     try {
       render(<App />);
-      await screen.findByRole('heading', { name: 'Sicherheit sichtbar machen.' });
+      await screen.findByRole('heading', { name: 'Versuchsübersicht' });
       await user.click(screen.getByRole('link', { name: 'Bewertung' }));
       await user.type(await screen.findByLabelText('Begründung / Beobachtung'), 'Keep this draft');
       await user.click(screen.getByRole('link', { name: 'Übersicht' }));
@@ -377,7 +453,7 @@ describe('unsaved review navigation', () => {
     vi.stubGlobal('fetch', transport(request => request.url.endsWith('/combined') ? combined : undefined));
     try {
       render(<App />);
-      await screen.findByRole('heading', { name: 'Sicherheit sichtbar machen.' });
+      await screen.findByRole('heading', { name: 'Versuchsübersicht' });
       await user.click(screen.getByRole('link', { name: 'Bewertung' }));
       await screen.findByLabelText('Dein Name · Formular A');
       await user.click(screen.getByRole('button', { name: 'Koordination' }));
@@ -402,7 +478,7 @@ describe('unsaved review navigation', () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     try {
       render(<App />);
-      await screen.findByRole('heading', { name: 'Sicherheit sichtbar machen.' });
+      await screen.findByRole('heading', { name: 'Versuchsübersicht' });
       await user.click(screen.getByRole('link', { name: 'Bewertung' }));
       await user.type(await screen.findByLabelText('Begründung / Beobachtung'), 'Draft A');
       await act(async () => { window.location.hash = 'overview'; await new Promise(resolve => setTimeout(resolve, 30)); });
@@ -422,7 +498,7 @@ describe('unsaved review navigation', () => {
 
       confirm.mockReturnValue(true);
       await user.click(screen.getByRole('link', { name: 'Übersicht' }));
-      await screen.findByRole('heading', { name: 'Sicherheit sichtbar machen.' });
+      await screen.findByRole('heading', { name: 'Versuchsübersicht' });
       expect(window.location.hash).toBe('#overview');
       expect(screen.queryByLabelText('Begründung / Beobachtung')).not.toBeInTheDocument();
       expect(confirm).toHaveBeenCalledTimes(4);
@@ -435,7 +511,7 @@ describe('unsaved review navigation', () => {
     let go: ReturnType<typeof vi.spyOn> | undefined;
     try {
       render(<App />);
-      await screen.findByRole('heading', { name: 'Sicherheit sichtbar machen.' });
+      await screen.findByRole('heading', { name: 'Versuchsübersicht' });
       await user.click(screen.getByRole('link', { name: 'Bewertung' }));
       await user.type(await screen.findByLabelText('Begründung / Beobachtung'), 'Keep this draft');
       // Browsers silently ignore history.go when its destination is no longer
@@ -447,7 +523,7 @@ describe('unsaved review navigation', () => {
       expect(go).toHaveBeenCalledWith(1);
       confirm.mockReturnValue(true);
       await user.click(screen.getByRole('link', { name: 'Übersicht' }));
-      await screen.findByRole('heading', { name: 'Sicherheit sichtbar machen.' });
+      await screen.findByRole('heading', { name: 'Versuchsübersicht' });
       expect(window.location.hash).toBe('#overview');
     } finally { go?.mockRestore(); confirm.mockRestore(); }
   });

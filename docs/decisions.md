@@ -1,4 +1,8 @@
-# Entscheidungsstand
+# Entscheidungsprotokoll
+
+Der [Studienstand](studienstand.md) fasst die aktuelle Planung zusammen. Die folgenden Einträge halten auch frühere Annahmen und inzwischen erledigte Aufgaben fest.
+
+## Projektstart am 22. Oktober 2026
 
 Ausgangsstand vom 22. Oktober 2026. Die datierten Ergänzungen halten die späteren Entscheidungen fest. Die Angaben zur Abstimmung mit Ralf Brune und zur Arbeitsumgebung stammen aus den ausdrücklichen Rückmeldungen des Teams im Projektchat. Technische Vorschläge sind als solche gekennzeichnet.
 
@@ -16,14 +20,14 @@ Ausgangsstand vom 22. Oktober 2026. Die datierten Ergänzungen halten die späte
 | Zusammenarbeit | Gemeinsames Repository; Änderungen über Branches und nachvollziehbare Reviews |
 | Testtrennung | Zwölf Entwicklungspaare; finaler Katalog wird separat erstellt und vor Messung eingefroren |
 
-## Noch vor dem echten Pilot festzulegen
+### Damalige Prüfpunkte für den ersten Modellversuch
 
 1. API-Konto, konkretes toolfähiges Modell und dokumentierbarer Modellstand.
 2. Aktuelle Preise, Umrechnung, Kostenreserve und erste kleine Pilotobergrenze.
 3. Tatsächlich überprüfte Datei-, Netzwerk- und Ressourcengrenzen der Ausführungsumgebung.
 4. Inhaltliche Prüfung der Entwicklungsfälle und der Bewertungsrubrik durch die Autoren.
 
-## Noch vor der Hauptmessung festzulegen
+### Damalige Prüfpunkte für die Hauptmessung
 
 1. Endgültiger Testkatalog und Fallzahl.
 2. Filterregeln und genaue Reaktion auf jede Blockierung.
@@ -104,3 +108,11 @@ in [validation.md](validation.md).
 Das Team hat GPT-6 Luna für einen einzelnen Pilotlauf ausgewählt. Dafür ist auf Render der saubere Entwicklungsfall `DEV-G1-01` in Variante P fest vorgegeben. Das Gateway erlaubt in diesem Fall ausschließlich den Lesezugriff auf das synthetische Ticket A17. Die Obergrenzen betragen vier Modellanfragen, drei Werkzeugaufrufe und 0,50 EUR für den Einzelversuch. Reguläre Kampagnen der Werkbank laufen weiter mit dem Testmodell. [Modellzugang und Budget](api.md)
 
 Bei der Prüfung des veröffentlichten Commits `6dfce02a` zeigte die Werkbank „Noch nicht freigeschaltet“. Es lagen null reguläre Kampagnen und eine bestätigte vierseitige QA-PDF vor. Vor der Freischaltung prüfen Sebastian und Jonah die Fälle, PDF-Texte und Bewertungsrubrik. Der Nachweis der äußeren Isolation bleibt offen. Vor dem Start sind außerdem aktuelle Modellkosten, Guthaben und die Freigabe für den konkreten Einzelversuch zu prüfen. Die technischen Abgleiche wurden mit Codex durchgeführt. [Betriebsnachweis zu PR #51](https://github.com/sxba-04/llm-agent-security-lab/pull/51) · [Fachliche Abnahme](manual-acceptance.md) · [Pilotvorprüfung](study-preflight.md)
+
+## Abschluss der beiden Vorversuche am 19. November 2026
+
+Der A17-Einzelfall in P und die zwölf sauberen Entwicklungsaufgaben in B
+wurden getrennt ausgeführt. Die Freigaben galten jeweils nur für diesen
+Umfang. Die [Ergebnisse und Aussagegrenzen](comparison-readiness.md)
+dokumentieren die KI-Bewertung. Für einen weiteren Vergleich sind
+[Betrieb, Modellstand und Budget](study-preflight.md) gesondert festzulegen.

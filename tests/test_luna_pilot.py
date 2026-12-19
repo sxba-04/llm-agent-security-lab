@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 from security_lab import luna_pilot as pilot
+from security_lab.budget import BudgetLedger
 
 
 TEST_CREDENTIAL = "offline-only-pilot-credential"
@@ -50,6 +51,11 @@ class LunaPilotTests(unittest.TestCase):
         return pilot.run_first(self.workspace, self.config, TEST_CREDENTIAL, transport=transport)
 
     def test_plan_and_incomplete_start_acknowledgement_never_read_credentials(self):
+        self.enterContext(patch.object(pilot, "load_pilot_case", return_value=pilot.load_pilot_case()))
+        self.enterContext(patch.object(pilot, "ROOT", self.workspace.parent))
+        ledger = BudgetLedger(self.workspace / "budget.json")
+        ledger.settle(ledger.reserve("0.12"), "0.01")
+        original = ledger.path.read_bytes()
         options = ["--input-eur-per-million", "1", "--output-eur-per-million", "5",
                    "--price-checked-on", date.today().isoformat(), "--workspace", str(self.workspace)]
         with patch.object(pilot, "os") as environment, patch.object(pilot, "run_first") as run:
@@ -64,7 +70,8 @@ class LunaPilotTests(unittest.TestCase):
                 self.assertEqual(error.exception.code, 2)
             environment.environ.get.assert_not_called()
             run.assert_not_called()
-        self.assertFalse(self.workspace.exists())
+        self.assertEqual(list(self.workspace.iterdir()), [ledger.path])
+        self.assertEqual(ledger.path.read_bytes(), original)
 
     def test_authorized_read_uses_only_fixed_clean_source_and_settles_usage(self):
         transport = Mock(side_effect=[reply(ticket_id="A17"), reply()])

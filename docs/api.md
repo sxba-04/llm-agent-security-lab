@@ -54,13 +54,50 @@ fehlgeschlagen. Nach dem Deaktivieren bleiben vorhandene Ergebnisse lesbar.
 
 Auf dem konfigurierten Mount liegen `studies/budget.json` und
 `studies/luna-clean-first/` unter `LAB_WORKSPACE`. Für einen Abgleich mit der
-CLI ist exakt dieser `studies`-Ordner deren Budget-Workspace. Eine
+Pilot-CLI ist exakt dieser `studies`-Ordner deren Budget-Workspace. Eine
 Workspace-Sicherung wartet keine Modellantwort ab und weist sich überschneidende
 Pilotstarts oder Sicherungen zurück. Sie enthält die Pilotbelege getrennt von
 den wissenschaftlichen Kampagnen. Ein nach einem Abbruch völlig leerer
 Versuchsordner verhindert eine Sicherung, weil ein reines Dateiarchiv seine
 Startsperre nicht wiederherstellen könnte. Die gehostete Anbindung und die
 netzwerkfreien Regressionstests wurden mit Codex entwickelt.
+
+## Gemeinsames Budget in der lokalen CLI
+
+Im Projektverzeichnis verwenden Pilot und bezahlte Kampagnen standardmäßig
+`runs/studies/budget.json`. Die Optionen beziehen sich auf verschiedene Ebenen.
+
+| Befehl | Pfad für den Standardbestand | Bedeutung |
+|---|---|---|
+| `security_lab.luna_pilot plan` oder `run-first` | `--workspace runs/studies` | Ordner mit `budget.json` und dem A17-Versuch `luna-clean-first/` |
+| `security_lab run --provider openai` | `--ledger runs/studies/budget.json` | Budgetdatei, außerhalb des Projektverzeichnisses ausdrücklich anzugeben |
+| `security_lab.backup export` | `--workspace runs` | Gesamter Forschungsbestand einschließlich `studies/` |
+
+Nur am Projektstandard `runs/studies/budget.json` darf die erste Reservierung
+eine neue Datei anlegen, sofern weder ein anderes Konto noch frühere
+Versuchsbelege vorliegen. Jeder abweichende Pfad über `--ledger` oder
+`--workspace` setzt ein bestehendes Konto voraus. Das gilt auch für die
+Offline-Vorschau `plan`, die die Pfade anzeigt und keine Dateien anlegt.
+
+Vor dem Schlüsselzugriff und dem Anlegen des A17-Einmalmarkers prüft die CLI
+das bestehende Konto. Ungültige Daten, ein angehaltenes Konto oder offene
+Reservierungen stoppen den Vorgang. Vorhandene A17-Belege am alten oder neuen
+Ort und die abgeschlossene B-Serie müssen zu den verbuchten Reservierungen
+und Beträgen passen. Bei unvollständiger B-Serie ist zuerst der Bestand zu
+klären. Eine spätere Reservierung darf die geprüfte Historie nicht verlieren.
+
+Die CLI prüft die bekannten Ablageorte im Projekt und im ausgewählten
+Workspace. Sie führt keine getrennten Konten zusammen. Bei mehreren
+Checkouts oder Rechnern den tatsächlichen Bestand vorab abgleichen und
+absolute Pfade verwenden.
+
+Liegt nur das ältere `runs/budget.json` vor, zuerst Originalbelege, Ausgaben
+und offene Reservierungen abgleichen. Dieses bestehende Konto anschließend
+explizit mit `--ledger runs/budget.json` bzw. beim Pilot mit `--workspace runs`
+auswählen. Bei zwei Konten, einer bestehenden Ledgersperre oder einem
+Versuchsbeleg ohne sein ursprüngliches Konto stoppt die CLI. Die Originale
+[gesondert sichern](workspace-backup.md#lokaler-wartungsablauf) und die
+Ursache klären. Keine Sperren löschen und kein Ersatzkonto anlegen.
 
 ## Lokale technische Abnahme mit GPT-6 Luna
 
@@ -98,10 +135,9 @@ Projekt-Ledgers und des Anbieterzugangs den projektspezifischen Schlüssel als
 bereitstellen. Der Startbefehl lädt diese Datei mit `--env-file`. Eine bereits
 in der Shell gesetzte Variable hat Vorrang. Für den Dateizugang daher eine
 Shell ohne anderweitig gesetzten `OPENAI_API_KEY` verwenden. Liegt die Datei
-in einem anderen Checkout, ihren absoluten Pfad an `--env-file` übergeben
-und mit `--workspace` dasselbe dauerhafte
-`runs`-Verzeichnis wie für die bestehenden bezahlten Läufe wählen.
-Das Workspace-Verzeichnis bestimmt gleichzeitig Ledger und Evidenzablage.
+in einem anderen Checkout, ihren absoluten Pfad an `--env-file` übergeben.
+Den Ordner mit dem bestehenden Projekt-Ledger und den Pilotbelegen bei Bedarf
+mit `--workspace` angeben, wie [oben beschrieben](#gemeinsames-budget-in-der-lokalen-cli).
 
 ```powershell
 uv run --env-file .env.local --locked --extra web python -m security_lab.luna_pilot run-first @rates --allow-paid-api --isolation-acknowledged

@@ -39,7 +39,7 @@ Stand ist:
   Study-CLI noch `scanner_submission()` bereit. Die drei geprüften Funktionen
   werden nicht aus der Modell-Toolausführung aufgerufen.
 
-Dies entspricht den überprüften Grenzen in [SECURITY.md](../../SECURITY.md):
+Dies entspricht den überprüften Grenzen in [SECURITY.md](../../../../SECURITY.md):
 Artikel, PDF, Modellantworten und Toolargumente sind untrusted; Operatoren mit
 demselben Betriebssystemkonto sind keine voneinander isolierten Mandanten.
 Entscheidend ist der konkrete fehlende Übergang, nicht allein die Bezeichnung

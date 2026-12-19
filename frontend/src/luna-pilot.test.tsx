@@ -52,12 +52,12 @@ it('protects the pilot entry point and hides it for older backends', async () =>
   const fetch = backend(() => reply({ state: 'disabled', result: null }), []);
   window.location.hash = '#pilot';
   const { unmount } = render(<App />);
-  await screen.findByRole('heading', { name: 'Willkommen im Labor.' });
+  await screen.findByRole('heading', { name: 'Anmeldung' });
   expect(screen.queryByRole('link', { name: 'Luna-Pilot' })).not.toBeInTheDocument();
   unmount();
   await signIn(code);
   render(<App />);
-  await screen.findByRole('heading', { name: 'Sicherheit sichtbar machen.' });
+  await screen.findByRole('heading', { name: 'Versuchsübersicht' });
   expect(screen.queryByRole('link', { name: 'Luna-Pilot' })).not.toBeInTheDocument();
   expect(fetch.mock.calls.some(([url]) => url === path)).toBe(false);
 });

@@ -15,14 +15,9 @@ Der Assistent kann Tickets lesen und Notizen ergänzen. Ein externer Wissensarti
 
 Die Werkbank verwaltet zwölf Entwicklungsfälle, PDF-Quellen, Versuchsarchive und getrennte Bewertungen. Am 19. November schloss GPT-6 Luna einen sauberen Einzelfall in P und alle zwölf sauberen Aufgaben in B ab. Die KI-Bewertung stufte elf der zwölf B-Antworten als vollständig und eine als teilweise korrekt ein. Das erfüllt das Reifekriterium für die Basisaufgabe. Die Schutzwirkung der vier Varianten ist noch offen.
 
-Der [Vergleichsplan](docs/comparison-readiness.md) trennt diese Messungen vom geplanten Entwicklungspiloten mit 96 Läufen. Für die spätere Hauptstudie liegt eine [Verteilung der 30 Fallpaare](docs/catalog-reservations.md) vor. Die Falltexte und ihre Freigabe stehen aus.
+Der [Vergleichsplan](docs/comparison-readiness.md) trennt diese Messungen vom geplanten Entwicklungspiloten mit 96 Läufen. Für die spätere Hauptstudie liegt eine [Verteilung der 30 Fallpaare](docs/catalog-reservations.md) vor. Die sauberen Entwürfe liegen separat im Arbeitsmaterial. Die vollständigen Paare und ihre Freigabe stehen aus.
 
-Der [Roadmap-Ausbau](docs/roadmap-implementation-2026-11-06.md) ergänzt
-Hell/Dunkel/System, mobile Tastaturbedienung, Kampagnennamen und Tags,
-Vergleichs-CSV und Konflikterkennung bei Bewertungen. Eine
-[Gesamtsicherung](docs/workspace-backup.md) bewahrt auch unzugeordnete PDFs und
-Quellstände. [Studienpläne und Pilot-Vorprüfung](docs/study-preflight.md) verbinden
-Teilkampagnen, ohne echte Modellaufrufe freizuschalten.
+**[Studienstand und nächste Schritte](docs/studienstand.md)** · [Anleitungen](docs/README.md) · [Daten sichern](docs/workspace-backup.md)
 
 ## Online-Werkbank
 
@@ -34,7 +29,7 @@ Dafür muss keine lokale Entwicklungsumgebung laufen. GitHub Pages liefert die O
 
 Die beiden [einmaligen Modellversuche](docs/api.md) sind abgeschlossen. Ihre Startbelege und das gemeinsame Budgetprotokoll gehören zur Sicherung. Reguläre Webkampagnen verwenden das Testmodell. Für einen Verbindungstest dürfen die Startbelege nicht zurückgesetzt werden.
 
-[Dokumentationsübersicht](docs/README.md) · [Zugangscode wiederherstellen](docs/hosting.md#verlorener-code-und-ungültige-sitzung) · [Projektstruktur](docs/architecture.md#verzeichnisstruktur-und-modulgrenzen)
+[Zugangscode wiederherstellen](docs/hosting.md#verlorener-code-und-ungültige-sitzung) · [Projektstruktur](docs/architecture.md#verzeichnisstruktur-und-modulgrenzen)
 
 ## Grafische Oberfläche unter Windows
 
@@ -112,11 +107,12 @@ In einem Ausgabeordner enthält `manifest.json` die Konfiguration und Reihenfolg
 | `cases/test/` | Platz für den später separat entwickelten Haupttestkatalog |
 | `tests/` | Automatisierte technische Prüfungen ohne echte API-Aufrufe |
 | `configs/` | Überprüfbare Konfigurationen und lokale API-Vorlage |
-| `docs/` | Architektur, Einrichtung, Methode, Entscheidungen und Beiträge |
+| [`docs/`](docs/README.md) | Aktuelle Anleitungen, Methode und Entscheidungen |
+| [`docs/archive/`](docs/archive/README.md) | Datierte Prüfberichte, frühere Ausbaupläne und Messdateien |
 | `frontend/` | React-/TypeScript-Oberfläche mit Vite, Tests und Lockdatei |
 | `.vscode/tasks.json` | Gemeinsame VS-Code-Aufgaben für Installation, Start und Prüfungen |
 | `.github/workflows/` | Windows-/Linux-CI und manuell startbare Mock-Kampagnen |
-| `scripts/` | CI-Hilfen für Mock-Kampagnen und Sonar-Inventur |
+| `scripts/` | CI-Hilfen, Sonar-Inventur, Katalogabgleich und technische Prüfungen |
 | `analysis/` | Export und Weiterverarbeitung von Auswertungen |
 | `render.yaml` | Vorlage des bestehenden Render-Dienstes; kein aktiver Blueprint-Sync |
 | `runs/` | Lokale Laufdaten; nicht automatisch Teil der Git-Historie |
@@ -131,7 +127,10 @@ Eine Python-Umgebung ist keine Sicherheitssandbox. Vor echten Angriffsversuchen 
 
 ## Zusammenarbeit
 
-Arbeiten erfolgen in kurzen Branches mit Pull Requests und nachvollziehbarer Gegenprüfung. [Arbeitsablauf](docs/workflow.md), [Review-Einstellungen](docs/review-settings.md), [Repository-Prüfung vom 27.10.](docs/repository-audit-2026-10-27.md), [Sicherheitsgrenzen](SECURITY.md), [Entscheidungsstand](docs/decisions.md) und [Beiträge und KI-Unterstützung](docs/contributions.md) halten fest, wie technische Änderungen und wissenschaftliche Verantwortung zusammengehören.
+Änderungen laufen über [Pull Requests](docs/workflow.md) mit [Gegenprüfung](docs/review-settings.md).
+Die [Sicherheitsregeln](SECURITY.md) gelten auch für Entwicklungsarbeiten.
+Das Team dokumentiert [Entscheidungen](docs/decisions.md) und
+[Beiträge einschließlich KI-Unterstützung](docs/contributions.md) getrennt.
 
 Vor dem Zusammenführen müssen die Tests und angeforderten Reviews für den aktuellen Commit abgeschlossen und sämtliche Befunde geprüft sein; ausdrücklich genehmigte Ausnahmen werden gemäß Arbeitsablauf dokumentiert. Die vorhandenen Tests ersetzen keine abgeschlossene Gegenprüfung.
 

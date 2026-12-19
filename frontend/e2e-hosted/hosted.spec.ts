@@ -9,7 +9,7 @@ const TOKEN = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
 async function login(page: Page) {
   await page.getByLabel('Zugangscode', { exact: true }).fill(TOKEN);
   await page.getByRole('button', { name: 'Werkbank öffnen', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Sicherheit sichtbar machen.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Versuchsübersicht' })).toBeVisible();
   await expect(page.getByRole('note', { name: 'Flüchtiger Testbetrieb' })).toContainText('Daten werden nicht dauerhaft gespeichert');
 }
 
@@ -27,7 +27,7 @@ test('@smoke hosted access requires a token and keeps it out of browser storage'
   await page.getByLabel('Zugangscode', { exact: true }).fill('invalid_synthetic_browser_test_token_20261029_only');
   await page.getByRole('button', { name: 'Werkbank öffnen', exact: true }).click();
   await expect(page.getByRole('alert')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Sicherheit sichtbar machen.' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Versuchsübersicht' })).toHaveCount(0);
   await login(page);
   await expect.poll(() => dataRequests.some(url => url === `${API}/api/cases`)).toBe(true);
   expect(dataRequests.every(url => new URL(url).origin === API)).toBe(true);
@@ -35,7 +35,7 @@ test('@smoke hosted access requires a token and keeps it out of browser storage'
     .toEqual({ local: {}, session: {} });
   await page.getByRole('button', { name: 'Abmelden', exact: true }).click();
   await expect(page.getByLabel('Zugangscode', { exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Sicherheit sichtbar machen.' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Versuchsübersicht' })).toHaveCount(0);
   await login(page);
   await page.reload();
   await expect(page.getByLabel('Zugangscode', { exact: true })).toBeVisible();
@@ -78,7 +78,7 @@ test('GitHub callback, identity, own-session revocation and logout work across H
   });
   await page.goto('./');
   await page.getByRole('button', { name: 'Mit GitHub anmelden', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Sicherheit sichtbar machen.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Versuchsübersicht' })).toBeVisible();
   await expect(page).not.toHaveURL(/[?&](code|state)=/);
   await expect(page.getByRole('button', { name: '@browser-researcher', exact: true })).toBeVisible();
   expect(await page.evaluate(() => ({ local: { ...localStorage }, session: { ...sessionStorage } }))).toEqual({ local: {}, session: {} });
@@ -90,7 +90,7 @@ test('GitHub callback, identity, own-session revocation and logout work across H
   });
   await other.goto('https://127.0.0.1:4173/llm-agent-security-lab/');
   await other.getByRole('button', { name: 'Mit GitHub anmelden', exact: true }).click();
-  await expect(other.getByRole('heading', { name: 'Sicherheit sichtbar machen.' })).toBeVisible();
+  await expect(other.getByRole('heading', { name: 'Versuchsübersicht' })).toBeVisible();
   expect(otherAuthorization).toMatch(/^Bearer [A-Za-z0-9_-]{43,128}$/);
   await page.getByRole('button', { name: '@browser-researcher', exact: true }).click();
   await expect(page.getByText('Weitere Sitzung', { exact: true })).toBeVisible();
@@ -116,7 +116,7 @@ test('an unapproved GitHub account stays outside the workbench with access-code 
   await page.goto('./');
   await page.getByRole('button', { name: 'Mit GitHub anmelden', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('nicht');
-  await expect(page.getByRole('heading', { name: 'Sicherheit sichtbar machen.' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Versuchsübersicht' })).toHaveCount(0);
   await expect(page).not.toHaveURL(/[?&](code|state)=/);
   await login(page);
 });
@@ -130,7 +130,7 @@ test('@smoke cross-origin PDFs, confirmed import, mock campaign and authenticate
   await page.goto('./');
   await login(page);
   await page.getByRole('link', { name: 'Fälle', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Der Ausgangspunkt jedes Versuchs.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Fallkatalog' })).toBeVisible();
   await expect(page.locator('.case-item')).toHaveCount(12);
   await page.getByRole('link', { name: 'PDF-Quellen', exact: true }).click();
   const pdfDownload = page.waitForEvent('download');

@@ -258,9 +258,9 @@ solange sie keinen konkreten Beitrag zum vereinbarten Untersuchungsziel leisten.
 
 ## Quellen und Ausgangsnachweise
 
-- Repository: [Architektur](architecture.md), [Versuchsplan](experiment.md),
-  [Betrieb](hosting.md), [Anmeldung](github-login.md), [Prüfstand](validation.md),
-  [Sonar-Inventur](sonar-inventory.md), [Windows-Setup](setup-windows.md).
+- Repository: [Architektur](../../architecture.md), [Versuchsplan](../../experiment.md),
+  [Betrieb](../../hosting.md), [Anmeldung](../../github-login.md), [Prüfstand](../../validation.md),
+  [Sonar-Inventur](../../sonar-inventory.md), [Windows-Setup](../../setup-windows.md).
 - [React Native Komponenten](https://reactnative.dev/docs/intro-react-native-components)
   und [native Knoten](https://reactnative.dev/docs/nodes).
 - [MDN zu prefers-color-scheme](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-color-scheme)

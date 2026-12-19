@@ -33,6 +33,7 @@ INDEX_NAME = "workspace-index.json"
 FORMAT_KIND = "security-lab-workspace"
 COMMIT_PATTERN = re.compile(r"[0-9a-f]{40}\Z")
 KNOWN_ROOTS = {"campaigns", "documents", "reviews", "workers", "studies", "metadata", "operations"}
+LUNA_PILOT = Path("studies/luna-clean-first")
 OPERATIONAL_EVIDENCE_DIRS = {"persistence-20261102"}
 MAX_SOURCE_COMMITS = 32
 SOURCE_LOCKFILES = ("pyproject.toml", "uv.lock", "frontend/package-lock.json")
@@ -94,16 +95,15 @@ def _check_worker_ownership(workspace: Path) -> None:
             raise ValueError("Worker ownership refers to missing campaign evidence")
 
 
-def _pilot_source_commit(workspace: Path) -> str | None:
+def _pilot_source_commit(directory: Path) -> str | None:
     """Preserve the consumed attempt and its code revision in a full snapshot."""
-    directory = reject_symlinks(workspace / "studies" / "luna-clean-first", workspace)
     if not directory.exists():
         return None
     # The archive stores files. Restoring an empty attempt directory as absent
     # would silently re-enable a consumed attempt.
     if not directory.is_dir() or not any(path.is_file() for path in directory.iterdir()):
         raise ValueError("Empty or invalid Luna attempt cannot be preserved by a file-based backup")
-    attempt = reject_symlinks(directory / "attempt.json", workspace)
+    attempt = reject_symlinks(directory / "attempt.json", directory)
     if not attempt.is_file() or attempt.stat().st_size > 1024 * 1024:
         return None
     try:
@@ -186,17 +186,20 @@ def _check_workspace(workspace: Path) -> dict[str, Any]:
     root_reviews = _check_root_reviews(workspace)
     rehearsal = _clean_b_rehearsal_evidence(workspace, CLEAN_B_REHEARSAL.as_posix() in campaigns)
     paid = verify_paid_attempt(workspace)
+    pilot = reject_symlinks(workspace / LUNA_PILOT, workspace)
     marker_only = (rehearsal is not None and not rehearsal["campaign_present"]
                    or paid is not None and paid["state"] == "interrupted")
     return {"campaigns": campaigns, "documents": documents, "verified_root_reviews": root_reviews,
             **({"clean_b_rehearsal": rehearsal} if rehearsal is not None else {}),
             **({"clean_b_paid_attempt": paid} if paid is not None else {}),
-            "luna_pilot_source_commit": _pilot_source_commit(workspace),
+            "luna_pilot_source_commit": _pilot_source_commit(pilot),
             "supplementary_operations": _operational_evidence(workspace),
             "evidence_complete": not marker_only and all(value["evidence_complete"] for value in campaigns.values()),
             "campaigns_complete": not marker_only and all(value["campaign_state"] == "completed" and value["completed_runs"] == value["planned_runs"]
                                       for value in campaigns.values()),
-            "engineering_only": paid is None and all(value["engineering_only"] for value in campaigns.values())}
+            # Even a partial pilot without a recorded commit consumes a non-mock start.
+            "engineering_only": paid is None and not pilot.exists()
+            and all(value["engineering_only"] for value in campaigns.values())}
 
 
 def _operational_directories(workspace: Path) -> list[Path]:
@@ -474,8 +477,9 @@ def export_workspace(workspace: str | Path, source_root: str | Path, output_path
     CLI callers must stop all writers first. No model calls or repair operations
     occur. A missing historical commit is explicitly reported, never invented.
     """
-    workspace, source_root, output_path = Path(workspace), Path(source_root), Path(output_path)
-    reject_symlinks(workspace)
+    # Checked study directories are absolute. Use the same base for every campaign.
+    workspace = reject_symlinks(Path(workspace))
+    source_root, output_path = Path(source_root), Path(output_path)
     if not workspace.is_dir():
         raise ValueError("Workspace must be an existing directory")
     if output_path.resolve().is_relative_to(workspace.resolve()):
@@ -555,15 +559,19 @@ def _verify_into(path: Path, destination: Path) -> dict:
         workspace.mkdir(exist_ok=True)
         _workspace_files(workspace)
         check = _check_workspace(workspace)
+        sources = index["sources"]
         for name in SOURCE_LOCKFILES:
-            if not (destination / "source" / index["sources"]["current_commit"] / name).is_file():
+            if not (destination / "source" / sources["current_commit"] / name).is_file():
                 raise ValueError("Required source lockfiles missing")
         coverage = _source_coverage(check, destination / "source")
+        # A partial pilot can lack a commit ID, so it cannot appear in missing_commits.
+        pilot_covered = (not (workspace / LUNA_PILOT).exists()
+                         or check["luna_pilot_source_commit"] in sources["included_commits"])
         return {"verified": True, "authenticity_verified": False, "schema_version": 1,
                 "archive_sha256": archives._sha(path), "files": len(index["files"]),
                 "expanded_bytes": sum(item["size"] for item in index["files"].values()),
-                "source_snapshots": index["sources"], "campaign_source_verified": coverage,
-                "source_evidence_complete": all(coverage.values()) and not index["sources"]["missing_commits"],
+                "source_snapshots": sources, "campaign_source_verified": coverage,
+                "source_evidence_complete": pilot_covered and all(coverage.values()) and not sources["missing_commits"],
                 **check}
     except (zipfile.BadZipFile, zipfile.LargeZipFile, UnicodeError, OSError, KeyError, TypeError) as exc:
         raise ValueError("Invalid or inconsistent workspace backup") from exc

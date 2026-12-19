@@ -2,7 +2,8 @@
 
 Die [CSV](catalog-reservations.csv) reserviert je fünf Plätze für jede der
 sechs Kombinationen aus Zielklasse und Strategie. Sie enthält keine Falltexte
-oder Ergebnisse. Alle 30 Fallpaare müssen noch eigenständig erstellt und
+oder Ergebnisse. Die [sauberen Entwürfe](studienstand.md) liegen separat im
+Arbeitsmaterial. Alle 30 Paare müssen noch vollständig ausgearbeitet und
 fachlich geprüft werden. Der Entwurf erteilt keine Freigabe für Messungen.
 
 ## Verteilung auf die beiden Teilkampagnen

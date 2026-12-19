@@ -111,12 +111,17 @@ def _receipt_ids(records: list[dict], reservations: dict, *, paid_series: bool =
 
 def verify_pilot_ledger(workspace: Path, reservations: dict) -> set[str]:
     """Bind the immutable A17 originals to an already loaded ledger, without acquiring a second lock."""
-    pilot = reject_symlinks(workspace / "studies/luna-clean-first", workspace)
+    return verify_pilot_directory(workspace / "studies/luna-clean-first", reservations)
+
+
+def verify_pilot_directory(directory: Path, reservations: dict) -> set[str]:
+    """Apply the same receipt checks at the shared or historical local A17 location."""
+    pilot = reject_symlinks(directory)
     if not pilot.exists():
         return set()
 
     def read(name: str, limit: int) -> bytes:
-        path = reject_symlinks(pilot / name, workspace)
+        path = reject_symlinks(pilot / name, pilot)
         if not path.is_file() or path.stat().st_size > limit:
             raise ValueError("Incomplete or oversized A17 evidence")
         return path.read_bytes()
@@ -226,7 +231,7 @@ def _verify_initial_campaign(campaign: Path, plan: dict) -> None:
         raise ValueError("Partial paid clean B case snapshot differs from its plan")
 
 
-def verify_paid_attempt(workspace: Path) -> dict | None:
+def verify_paid_attempt(workspace: Path, *, expected_reservations: dict | None = None) -> dict | None:
     """Read the consumed start without acquiring ledger locks, changing evidence or resuming a run."""
     marker = reject_symlinks(workspace / ATTEMPT, workspace)
     campaign = reject_symlinks(workspace / CAMPAIGN, workspace)
@@ -239,6 +244,8 @@ def verify_paid_attempt(workspace: Path) -> dict | None:
     try:
         attempt = _attempt(raw)
         entries, reservations = _reservations(workspace, attempt)
+        if expected_reservations is not None and entries != expected_reservations:
+            raise ValueError("Shared ledger changed during verification")
         if verify_pilot_ledger(workspace, entries).intersection(reservations):
             raise ValueError("A17 and paid clean B share a reservation")
         manifest = reject_symlinks(campaign / MANIFEST_FILE, workspace)

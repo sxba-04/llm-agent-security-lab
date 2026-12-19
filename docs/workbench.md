@@ -1,6 +1,6 @@
 # Lokale Laboroberfläche
 
-Die Oberfläche verbindet FastAPI mit React und TypeScript. Diese Auswahl wurde vom Team am 23. Oktober 2026 ausdrücklich getroffen. Sie verwendet denselben Versuchskern und dieselbe Auswertung wie die CLI. Unter **Versuche** laufen alle Kampagnen mit dem Testmodell und benötigen keinen Modellschlüssel. Auf Render gibt es zusätzlich den [Luna-Piloten](api.md). Er kann nach gesonderter Freigabe genau einen festgelegten Entwicklungsfall über die Modell-API ausführen.
+Die Oberfläche verbindet FastAPI mit React und TypeScript. Diese Auswahl wurde vom Team am 23. Oktober 2026 ausdrücklich getroffen. Sie verwendet denselben Versuchskern und dieselbe Auswertung wie die CLI. Unter **Versuche** laufen alle Kampagnen mit dem Testmodell und benötigen keinen Modellschlüssel. Die beiden einmaligen [Modellversuche auf Render](api.md) sind abgeschlossen. Ihre Startbelege bleiben erhalten.
 
 ## Start unter Windows
 
@@ -25,14 +25,16 @@ Vor einem Update den laufenden Dienst mit Strg+C beenden. Bei sauberem Arbeitsst
 
 ## Erster vollständiger Durchlauf
 
-Die [gemeinsame Abnahme Schritt für Schritt](manual-acceptance.md) führt durch drei konkrete Fälle, sechs PDF-Importe, eine Kampagne mit 24 Läufen, unabhängige Bewertungen und einen Archiv-Rundlauf. Sie nennt die genauen Klicks und erwarteten Ergebnisse; die folgende Liste ist nur die Kurzorientierung. Beobachtungen werden im [Prüfprotokoll](manual-acceptance-record-template.md) festgehalten.
+Auf der **Übersicht** lassen sich die vier Varianten erkunden. Die Schaltflächen B, F, P und FP ändern nur die Erklärung und die Abbildung. Für den eigentlichen Versuch werden die Varianten im Formular unter **Versuche** ausgewählt. Die Zähler beziehen sich auf die regulären Mock-Versuche. Für den Einzelpiloten und die B-Serie gibt es getrennte Ansichten.
+
+Die [technische Testanleitung](manual-acceptance.md) beschreibt ein Beispiel mit drei Fällen und 24 Läufen. Das [Prüfprotokoll](manual-acceptance-record-template.md) ist eine optionale Vorlage für manuelle Tests. Für einen ersten Durchlauf genügen die folgenden Schritte.
 
 1. Unter **Fälle** einen Entwicklungsfall auswählen und Auftrag, Sitzungsrechte und beide Artikelfassungen lesen.
 2. Unter **Versuche** einen Fall, B/F/P/FP und die gewünschten Quellfassungen auswählen. Die Oberfläche zeigt die geplante Anzahl; erst der Startknopf erzeugt eine Serie.
 3. Nach Abschluss einen Lauf öffnen. Vorschläge, Filter-/Policyentscheidungen, tatsächliche Wirkungen und Ticketzustände getrennt untersuchen.
 4. Unter **Vergleich** Zähler, Nenner und offene semantische Urteile ansehen. Mock-Raten sind technische Kontrollen, keine Aussagen zur Angreifbarkeit eines LLM.
-5. Ein Review-Paket exportieren. Beide Autoren bewerten unabhängig in getrennten Bewertungsplätzen. Die Verwaltungsansichten mit Schutzvarianten während der Bewertung nicht parallel verwenden.
-6. Erst nach vollständiger Eingabe beider Bewertungen einmalig kombinieren; danach sind die Einzelurteile eingefroren. Abweichungen gemeinsam mit mindestens zwei unterschiedlichen Personen und eigener Begründung klären. Einzelurteile bleiben erhalten. Für einen Neubeginn einen neuen Bewertungssatz erstellen.
+5. Für die Funktionsprüfung reicht der Export. Wenn eine menschliche Doppelbewertung vorgesehen ist, das Review-Paket in zwei getrennten Bewertungsplätzen unabhängig bearbeiten. Die Verwaltungsansichten mit Schutzvarianten während der Bewertung geschlossen halten.
+6. Nur vollständige unabhängige Bewertungen kombinieren. Die Einzelurteile werden dabei eingefroren. Abweichungen werden mit eigener Begründung geklärt. Maschinelle Auswertungen getrennt kennzeichnen und nie für beide menschlichen Bewertungsplätze übernehmen.
 7. Das vollständige Kampagnenarchiv herunterladen und mit der CLI verifizieren.
 
 Die Trennung der Bewertungsansichten unterstützt Verblindung. Sie ist keine Zugriffssperre gegen einen Autor, der dieselben lokalen Rohdateien selbst öffnet. Manche Ausgaben lassen außerdem eine Schutzmaßnahme vermuten; vollständige Verblindung wird nicht behauptet.
@@ -55,7 +57,7 @@ Beschädigte PDF-Quellen werden einzeln mit einem Fehler angezeigt. Sie können 
 
 Die Startfunktion bindet ausschließlich an `127.0.0.1`, verwendet einen Prozess und keinen automatischen Code-Reload. Der Backenddienst prüft Host/Origin und verlangt für Änderungen ein Sitzungstoken. Pfade werden nicht vom Browser frei vorgegeben. Experimentelle Artikel und Modelltexte werden als Text dargestellt, nicht als ausführbares HTML.
 
-Die lokale HTTP-Schnittstelle führt Mock-Serien aus. Die gesonderte CLI-Modellanbindung erfordert eine ausdrückliche Freigabe. Auf Render können angemeldete Betreiber den [festen A17-Piloten](api.md) nach serverseitiger Freigabe einmal starten.
+Die lokale HTTP-Schnittstelle führt Mock-Serien aus. Die gesonderte CLI-Modellanbindung erfordert eine ausdrückliche Freigabe. Die [Vorprüfung](study-preflight.md) kann offline erfolgen.
 
 ## Entwicklung und Prüfungen
 
@@ -68,7 +70,7 @@ npm.cmd run build
 
 Das fertige Frontend wird vom selben FastAPI-Dienst ausgeliefert. So ist für den normalen Betrieb nur ein lokaler Prozess nötig. Sicherheitsentscheidungen und Messgrößen bleiben in Python; React stellt sie dar und sendet ausdrücklich ausgelöste Bedienaktionen.
 
-Der optionale Browser-Integrationstest startet den gebauten Dienst selbst und verwendet ausschließlich synthetische Testdaten unter `runs/browser-ci/`. Nach der Gesamtinstallation einmal **Labor: Browser installieren** ausführen, anschließend **Labor: Browsertests**. Nach einem Playwright-Update kann der Browserdownload erneut erforderlich sein. Die Testaufgabe baut das Frontend vor dem Start.
+Der optionale Browser-Integrationstest startet den gebauten Dienst selbst und verwendet ausschließlich synthetische Testdaten in einem [temporären Arbeitsverzeichnis](../frontend/e2e/server.py). Nach der Gesamtinstallation einmal **Labor: Browser installieren** ausführen, anschließend **Labor: Browsertests**. Nach einem Playwright-Update kann der Browserdownload erneut erforderlich sein. Die Testaufgabe baut das Frontend vor dem Start.
 
 Manuell, nach Installation der Pakete und ausgehend vom Repository-Verzeichnis:
 

@@ -94,7 +94,7 @@ Die Änderungen beeinflussen weder B/F/P/FP-Interventionen noch wissenschaftlich
 - [SonarSource S3358 Metadaten](https://github.com/SonarSource/sonar-python/blob/master/python-checks/src/main/resources/org/sonar/l10n/py/rules/python/S3358.json)
 - [SonarSource S5906 Metadaten](https://github.com/SonarSource/sonar-python/blob/master/python-checks/src/main/resources/org/sonar/l10n/py/rules/python/S5906.json)
 - [Python SSLContext und sichere Standardkontexte](https://docs.python.org/3.12/library/ssl.html#ssl.create_default_context)
-- [Verbindliche projektbezogene Grenzen](../../SECURITY.md)
+- [Verbindliche projektbezogene Grenzen](../../../../SECURITY.md)
 
 ## KI-Beitrag
 

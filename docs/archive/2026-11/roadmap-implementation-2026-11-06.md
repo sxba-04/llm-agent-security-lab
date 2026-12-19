@@ -18,10 +18,10 @@ Fachliche Autorenfreigaben und empirische Modellversuche bleiben getrennt.
 | 7 Zusammenarbeit | Versionierte Namen/Tags, gefilterter CSV-Export, erkennbare veraltete Bewertungen und unveränderte Originalhistorie | Eigenständige menschliche Urteile bleiben Verantwortung des Teams |
 | 8 Leistung | Begrenzte reproduzierbare Messung mit Mock-Daten; reale Render-Basismetriken dokumentiert | Repräsentative Produktionslast; aktuell kein nachgewiesener Bedarf für SQLite oder mehr Compute |
 
-Die Detailanleitungen stehen unter [Browser](browser-quality.md),
-[Gesamtsicherung](workspace-backup.md), [Einrichtung](setup-windows.md),
-[Studienmanifest](study-preflight.md), [Kampagnenorganisation](campaign-organization.md)
-und [Ressourcenmessung](performance.md).
+Die Detailanleitungen stehen unter [Browser](../../browser-quality.md),
+[Gesamtsicherung](../../workspace-backup.md), [Einrichtung](../../setup-windows.md),
+[Studienmanifest](../../study-preflight.md), [Kampagnenorganisation](../../campaign-organization.md)
+und [Ressourcenmessung](../../performance.md).
 
 ## Ausgangsprüfung und Datenerhalt
 
@@ -69,7 +69,7 @@ Die abschließende Backup-Prüfung erhält auch ältere Kampagnen namens `export
 und verschachtelte Belegdateien mit der Endung `.lock`. Ungültige Manifesttypen
 werden abgelehnt; ein Vergleich der Kampagneninventare vor und nach der
 Archivprüfung verhindert die Veröffentlichung bei einer ausgelassenen Kampagne.
-Der [Release- und Rollback-Ablauf](release-rollback.md) beschreibt die
+Der [Release- und Rollback-Ablauf](../../release-rollback.md) beschreibt die
 Vorab-Sicherung, getrennte Pages-/Render-Kontrolle und einen geordneten Rückweg.
 
 ## Qualitätsdienste

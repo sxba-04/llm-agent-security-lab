@@ -134,7 +134,7 @@ describe('mobile navigation', () => {
     prepareMobile();
     const user = userEvent.setup();
     render(<App />);
-    await screen.findByRole('heading', { name: 'Sicherheit sichtbar machen.' });
+    await screen.findByRole('heading', { name: 'Versuchsübersicht' });
     expect(screen.queryByRole('navigation', { name: 'Hauptnavigation' })).not.toBeInTheDocument();
     const trigger = screen.getByRole('button', { name: 'Menü öffnen' });
     await user.click(trigger);
@@ -150,10 +150,10 @@ describe('mobile navigation', () => {
     prepareMobile();
     const user = userEvent.setup();
     render(<App />);
-    await screen.findByRole('heading', { name: 'Sicherheit sichtbar machen.' });
+    await screen.findByRole('heading', { name: 'Versuchsübersicht' });
     await user.click(screen.getByRole('button', { name: 'Menü öffnen' }));
     await user.click(within(screen.getByRole('navigation')).getByRole('link', { name: 'Fälle' }));
-    await screen.findByRole('heading', { name: 'Der Ausgangspunkt jedes Versuchs.' });
+    await screen.findByRole('heading', { name: 'Fallkatalog' });
     await waitFor(() => expect(document.getElementById('main-content')).toHaveFocus());
     expect(document.getElementById('main-content')).not.toHaveAttribute('inert');
   });
