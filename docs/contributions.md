@@ -248,3 +248,17 @@ abgeschlossenen Vorversuchen wurden aktualisiert. Der neue
 [Dokumentationstest](../tests/test_documentation_links.py) prüft lokale
 Verweise und die Erreichbarkeit der archivierten Belege. Diese Änderungen
 betreffen weder die Versuchsbedingungen noch die Auswertung.
+
+### Werkbank und Datenprüfung
+
+Codex hat die Anmeldung und Navigation überarbeitet, den interaktiven
+Variantenvergleich ergänzt und die Auswahl ausgefilterter Fälle verhindert.
+Automatisierte Browserprüfungen decken den Ladezustand, die Anzeige im
+Fehlerfall und vier Bildschirmbreiten ab. Die Budgetprüfung beider lokalen
+Einstiege und die Sicherung verschachtelter Studien erhielten Regressionstests.
+
+Die getrennte [Ausgabeprüfung](../analysis/check_task_outputs.py) und die
+[Textrevision](../analysis/prepare_dev_revision.py) entstanden mit KI-Unterstützung.
+Die 30 sauberen Entwürfe liegen separat im Arbeitsmaterial und wurden nicht
+als Messfälle geladen. Die [Bestandsaufnahme](studienstand.md) trennt technische
+Prüfungen, frühere KI-Urteile und noch offene Forschungsfragen.

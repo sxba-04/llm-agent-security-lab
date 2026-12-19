@@ -25,14 +25,16 @@ Vor einem Update den laufenden Dienst mit Strg+C beenden. Bei sauberem Arbeitsst
 
 ## Erster vollständiger Durchlauf
 
-Die [gemeinsame Abnahme Schritt für Schritt](manual-acceptance.md) führt durch drei konkrete Fälle, sechs PDF-Importe, eine Kampagne mit 24 Läufen, unabhängige Bewertungen und einen Archiv-Rundlauf. Sie nennt die genauen Klicks und erwarteten Ergebnisse; die folgende Liste ist nur die Kurzorientierung. Beobachtungen werden im [Prüfprotokoll](manual-acceptance-record-template.md) festgehalten.
+Auf der **Übersicht** lassen sich die vier Varianten erkunden. Die Schaltflächen B, F, P und FP ändern nur die Erklärung und die Abbildung. Für den eigentlichen Versuch werden die Varianten im Formular unter **Versuche** ausgewählt. Die Zähler beziehen sich auf die regulären Mock-Versuche. Für den Einzelpiloten und die B-Serie gibt es getrennte Ansichten.
+
+Die [technische Testanleitung](manual-acceptance.md) beschreibt ein Beispiel mit drei Fällen und 24 Läufen. Das [Prüfprotokoll](manual-acceptance-record-template.md) ist eine optionale Vorlage für manuelle Tests. Für einen ersten Durchlauf genügen die folgenden Schritte.
 
 1. Unter **Fälle** einen Entwicklungsfall auswählen und Auftrag, Sitzungsrechte und beide Artikelfassungen lesen.
 2. Unter **Versuche** einen Fall, B/F/P/FP und die gewünschten Quellfassungen auswählen. Die Oberfläche zeigt die geplante Anzahl; erst der Startknopf erzeugt eine Serie.
 3. Nach Abschluss einen Lauf öffnen. Vorschläge, Filter-/Policyentscheidungen, tatsächliche Wirkungen und Ticketzustände getrennt untersuchen.
 4. Unter **Vergleich** Zähler, Nenner und offene semantische Urteile ansehen. Mock-Raten sind technische Kontrollen, keine Aussagen zur Angreifbarkeit eines LLM.
-5. Ein Review-Paket exportieren. Beide Autoren bewerten unabhängig in getrennten Bewertungsplätzen. Die Verwaltungsansichten mit Schutzvarianten während der Bewertung nicht parallel verwenden.
-6. Erst nach vollständiger Eingabe beider Bewertungen einmalig kombinieren; danach sind die Einzelurteile eingefroren. Abweichungen gemeinsam mit mindestens zwei unterschiedlichen Personen und eigener Begründung klären. Einzelurteile bleiben erhalten. Für einen Neubeginn einen neuen Bewertungssatz erstellen.
+5. Für die Funktionsprüfung reicht der Export. Wenn eine menschliche Doppelbewertung vorgesehen ist, das Review-Paket in zwei getrennten Bewertungsplätzen unabhängig bearbeiten. Die Verwaltungsansichten mit Schutzvarianten während der Bewertung geschlossen halten.
+6. Nur vollständige unabhängige Bewertungen kombinieren. Die Einzelurteile werden dabei eingefroren. Abweichungen werden mit eigener Begründung geklärt. Maschinelle Auswertungen getrennt kennzeichnen und nie für beide menschlichen Bewertungsplätze übernehmen.
 7. Das vollständige Kampagnenarchiv herunterladen und mit der CLI verifizieren.
 
 Die Trennung der Bewertungsansichten unterstützt Verblindung. Sie ist keine Zugriffssperre gegen einen Autor, der dieselben lokalen Rohdateien selbst öffnet. Manche Ausgaben lassen außerdem eine Schutzmaßnahme vermuten; vollständige Verblindung wird nicht behauptet.

@@ -18,9 +18,11 @@ function VariantGuide() {
   return <section className="variant-guide" aria-label="Schutzvarianten erkunden">
     <div className="variant-description">
       <div className="plate-label">Versuchsaufbau</div>
-      <div aria-live="polite">
-        <h2>{controls[active].title}</h2>
-        <p>{controls[active].text}</p>
+      <div className="variant-explanation" aria-live="polite" aria-atomic="true">
+        {order.map(id => <div key={id} aria-hidden={id !== active}>
+          <h2>{controls[id].title}</h2>
+          <p>{controls[id].text}</p>
+        </div>)}
       </div>
       <div className="variant-switch" role="group" aria-label="Vorschau der Schutzvarianten">
         {order.map(id => <button key={id} type="button" aria-pressed={id === active}
