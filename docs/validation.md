@@ -150,7 +150,7 @@ Der Nutzer bestätigte den Ziel-Workspace `My Workspace`. Im angemeldeten Render
 
 Eine laufende kostenlose Render-Ressource, die öffentliche Pages-Verbindung und das Verhalten unter der realen 512-MB-Grenze sind noch nicht nachgewiesen. Diese Live-Prüfungen bleiben vor einer Erfolgsmeldung erforderlich. Insbesondere ist weder ein Bedarf von 2 GB RAM noch die Eignung von 512 MB für beliebig große oder parallele PDF-Importe belegt. Es wurden keine Modellanfragen oder kostenpflichtigen Buchungen durchgeführt.
 
-## Noch ausstehend
+## Damals noch ausstehend
 
 - Neue Oberfläche auf den weiteren Rechnern des Teams prüfen und die drei repräsentativen Fälle gemeinsam fachlich durchgehen.
 - Synthetische PDF-Artikel und ihre Extraktionen inhaltlich prüfen; unter Windows besitzt der PDF-Worker noch kein hartes Betriebssystem-Speicherlimit.
@@ -159,3 +159,18 @@ Eine laufende kostenlose Render-Ressource, die öffentliche Pages-Verbindung und
 - Unabhängige menschliche Bewertung, Entwicklung des getrennten Haupttestkatalogs, Einfrieren und Hauptmessung.
 
 Der API-Adapter wurde ausschließlich mit simulierten Transportantworten geprüft. Es wurden keine echten API-Anfragen ausgeführt und keine Modellkosten verursacht. Budgetreservierungen sind lokale konservative Schätzungen auf Basis konfigurierter Preise, keine Zusage des Modellanbieters über einen absoluten Rechnungsbetrag.
+
+## Abgleich vom 19. Dezember 2026
+
+Die früheren Angaben zur ausschließlichen Nutzung simulierter Antworten beziehen
+sich auf die damaligen Tests. Am 19. November wurden der einmalige A17-Lauf
+und die zwölf sauberen B-Aufgaben mit GPT-6 Luna abgeschlossen.
+[Ergebnisse der KI-Prüfung und Aussagegrenzen](comparison-readiness.md)
+
+Die lokale Wiederherstellung der externen Sicherung nach der Rücknahme der
+B-Freigabe bestätigte alle 52 Nutzdateien im Vergleich mit dem Stand direkt
+nach dem Lauf. Das Budgetprotokoll enthielt 32 abgeschlossene Buchungen und
+keine offene Reservierung. Im Originalarchiv fehlte der ältere A17-Quellstand.
+Die getrennte Ergänzung enthält beide Quellstände. Die Prüfung dieses
+historischen Bestands durch Codex ersetzt keinen aktuellen Live-Export vor
+einem Deployment und keine Prüfung des heutigen Anbieterzugangs.

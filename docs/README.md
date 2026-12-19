@@ -15,7 +15,7 @@ Die Dokumentation gehört zum Code und wird gemeinsam mit Änderungen über Pull
 | Die erste gemeinsame Abnahme durchführen | [Klickanleitung](manual-acceptance.md), [leeres Prüfprotokoll](manual-acceptance-record-template.md) |
 | Den Aufbau und die Ordner verstehen | [Architektur und Modulgrenzen](architecture.md) |
 | Die Versuche und ihre Aussagegrenzen verstehen | [Versuchsablauf und Bewertung](experiment.md) |
-| Einen echten Modellpilot vorbereiten | [Studienmanifest und Vorprüfung](study-preflight.md), [Modellzugang und Budget](api.md), [offene Entscheidungen](decisions.md) |
+| Den nächsten Modellvergleich vorbereiten | [Pilotbefunde und offene Entscheidungen](comparison-readiness.md), [Verteilung der Hauptfälle](catalog-reservations.md), [Studienmanifest](study-preflight.md), [Modellzugang](api.md) |
 | Browser, Mobilansicht und Themes prüfen | [Browser- und Barrierefreiheitstests](browser-quality.md) |
 | Langsame Abläufe oder Speicherbedarf untersuchen | [Begrenzte Ressourcenmessung](performance.md) |
 | Eine Änderung beitragen oder einen Fehler beheben | [CONTRIBUTING](../CONTRIBUTING.md), [Arbeitsablauf](workflow.md), [Projektanweisungen](../AGENTS.md) |
