@@ -88,10 +88,12 @@ class CatalogReservationTests(unittest.TestCase):
             self.assertNotIn("private-marker", err.getvalue())
 
     def test_reject_wrong_partition_repetitions_tampered_schedule_and_swapped_strategy(self):
+        smaller_parts = self.plan(max_part_runs=360)
         with self.assertRaisesRegex(ValueError, "480/240"):
-            check_allocation(self.plan(max_part_runs=360))
+            check_allocation(smaller_parts)
+        single_repeat = self.plan(repeats=1)
         with self.assertRaisesRegex(ValueError, "three repetitions"):
-            check_allocation(self.plan(repeats=1))
+            check_allocation(single_repeat)
         plan = self.plan()
         plan["parts"][0]["schedule_sha256"] = "0" * 64
         with self.assertRaisesRegex(ValueError, "mismatch"):
@@ -99,5 +101,6 @@ class CatalogReservationTests(unittest.TestCase):
         cases = self.plan()["cases"]
         first, third = cases[0], cases[2]
         first["strategy"], third["strategy"] = third["strategy"], first["strategy"]
+        swapped = make_plan(cases, name="Valid plan, same counts, wrong assignment")
         with self.assertRaisesRegex(ValueError, "allocation differs"):
-            check_allocation(make_plan(cases, name="Valid plan, same counts, wrong assignment"))
+            check_allocation(swapped)
