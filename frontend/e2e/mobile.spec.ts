@@ -5,10 +5,10 @@ for (const width of [320, 390, 768, 1440]) {
   test(`PDF to mock evidence, comparison, rating and archive at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: 'Sicherheit sichtbar machen.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Versuchsübersicht' })).toBeVisible();
     await noPageOverflow(page);
     await navigateTo(page, 'Fälle');
-    await expect(page.getByRole('heading', { name: 'Der Ausgangspunkt jedes Versuchs.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Fallkatalog' })).toBeVisible();
     await noPageOverflow(page);
     await navigateTo(page, 'PDF-Quellen');
     await importSamplePdf(page);

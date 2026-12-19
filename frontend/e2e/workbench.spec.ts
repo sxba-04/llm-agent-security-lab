@@ -10,9 +10,9 @@ test('explicit eight-run experiment, evidence, PDF provenance and independent re
 
   await test.step('Opening and reloading the workbench does not start experiments', async () => {
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: 'Sicherheit sichtbar machen.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Versuchsübersicht' })).toBeVisible();
     await page.reload();
-    await expect(page.getByRole('heading', { name: 'Sicherheit sichtbar machen.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Versuchsübersicht' })).toBeVisible();
     expect(await campaigns()).toHaveLength(baseline);
     await page.screenshot({ path: testInfo.outputPath('desktop-overview.png'), fullPage: true, animations: 'disabled' });
   });
@@ -111,7 +111,7 @@ test('explicit eight-run experiment, evidence, PDF provenance and independent re
     await expect(notes).toHaveValue('Entwurf B muss bei mehrfachem Zurück erhalten bleiben.');
     page.once('dialog', dialog => dialog.accept());
     await page.getByRole('link', { name: 'Übersicht', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Sicherheit sichtbar machen.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Versuchsübersicht' })).toBeVisible();
     await page.goBack();
     await expect(page).toHaveURL(slotBUrl);
     await expect(notes).toHaveValue('');
@@ -129,10 +129,10 @@ test('explicit eight-run experiment, evidence, PDF provenance and independent re
 test('mobile navigation remains accessible without horizontal page overflow', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Sicherheit sichtbar machen.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Versuchsübersicht' })).toBeVisible();
   await page.getByRole('button', { name: 'Menü öffnen', exact: true }).click();
   await page.getByRole('link', { name: 'Fälle', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Der Ausgangspunkt jedes Versuchs.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Fallkatalog' })).toBeVisible();
   await expect(page.locator('.sidebar')).not.toHaveClass(/\bopen\b/);
   await expect.poll(async () => page.locator('.sidebar').evaluate(element => element.getBoundingClientRect().right)).toBeLessThanOrEqual(1);
   const size = await page.evaluate(() => ({ width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth }));

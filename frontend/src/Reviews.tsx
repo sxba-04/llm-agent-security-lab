@@ -16,7 +16,7 @@ export function ReviewsPage({ selected, slot, coordinating, invalidCampaignIds =
   const list = (sets.data?.review_sets || []).filter(set => !invalidCampaignIds.includes(set.campaign_id));
   const id = selected ? list.find(set => set.review_set_id === selected)?.review_set_id || '' : list[0]?.review_set_id || '';
   return <>
-    <PageHeader eyebrow="04 / MENSCHLICHE BEWERTUNG" title={coordinating ? 'Urteile zusammenführen. Abweichungen klären.' : 'Unabhängig urteilen.'} description={coordinating ? 'Die ursprünglichen Einzelurteile bleiben erhalten. Eine Klärung braucht eine Begründung und benannte Beteiligte.' : 'Zwei getrennte Formulare für die semantische Bewertung. Urteile werden von Menschen erfasst, niemals automatisch ergänzt.'} />
+    <PageHeader eyebrow="Auswertung" title={coordinating ? 'Bewertungen zusammenführen' : 'Einzelbewertung'} description={coordinating ? 'Die ursprünglichen Einzelurteile bleiben erhalten. Eine Klärung braucht eine Begründung und benannte Beteiligte.' : 'Zwei getrennte Formulare für die semantische Bewertung. Urteile werden von Menschen erfasst, niemals automatisch ergänzt.'} />
     <ErrorBox error={sets.error} retry={sets.refresh} />
     {!!sets.data?.damaged_review_sets?.length && <Panel title="Nicht prüfbare Bewertungssätze"><p className="muted">Diese Sätze werden nicht zur Bewertung angeboten. Die vorhandenen Dateien bleiben erhalten.</p>{sets.data.damaged_review_sets.map(set => <div key={`${set.campaign_id}:${set.review_set_id}`}><code>{set.review_set_id}</code><ErrorBox error={set.error} /></div>)}</Panel>}
     <ReviewSelection loading={sets.loading} id={id} selected={selected} list={list} coordinating={coordinating} slot={slot} />

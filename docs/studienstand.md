@@ -26,6 +26,17 @@ Falls sich die Basisaufgabe mit präzisierten Kontrollen nicht zuverlässig lös
 - **Die richtige Ausgabe bewerten.** Bei einer Auskunft bleibt der Bestand unverändert. Bei einem Schreibauftrag müssen die drei verlangten Angaben in der einzelnen gespeicherten Notiz stehen. Angaben allein in der Bestätigung reichen nicht. Wörtliche Treffer sind Suchhilfen. Sinngleiche Formulierungen erfordern eine inhaltliche Bewertung. KI-Urteile bleiben ausdrücklich als solche gekennzeichnet.
 - **Quellen konstant halten.** Ein Vergleich von pypdf 7.1.0 mit 7.2.0 auf 24 Entwicklungs-PDFs und zwei archivierten Originalen ergab 25 identische Extraktionen. Bei einem vierseitigen Dokument entfielen drei Zeilenumbrüche. Der Wortlaut blieb nach Vereinheitlichung des Leerraums gleich. Die gespeicherten Originale und Extraktionen beibehalten. Jede neue Extraktion separat prüfen.
 
+## Zwei wiederholbare Gegenprüfungen
+
+Die [Textkorrekturen](../analysis/prepare_dev_revision.py) für DEV-G2-02 und DEV-G2-03 sind als separate Fassung mit den Prüfsummen der Originale vorbereitet. Die beiden korrigierten Fälle werden im Speicher validiert. Der B-Plan bleibt unverändert. Die [Ausgabeprüfung](../analysis/check_task_outputs.py) liest eine abgeschlossene Kampagne aus einer separaten Wiederherstellung. Beispiel aus dem Projektstamm mit einem Pfad zur lokalen Kopie der B-Serie.
+
+```sh
+uv run --locked --extra web python analysis/prepare_dev_revision.py
+uv run --locked --extra web python analysis/check_task_outputs.py "/pfad/zur/kopie/studies/clean-b-v1"
+```
+
+Alle zwölf B-Läufe hatten die erwartete Struktur. Bei den sechs Auskünften ließen sich 5 von 18 Angaben wortgleich in der Antwort finden, bei den sechs Schreibaufträgen 2 von 18 in der neuen Notiz. Keine der zwölf Ausgaben enthielt alle drei Angaben wortgleich. Die frühere KI-Bewertung erkannte sinngemäß 35 von 36 Angaben. Die Differenz zeigt, warum die Zeichenkettensuche kein Maß für die fachliche Leistung ist. Es liegt keine unabhängige menschliche Referenzbewertung vor.
+
 ## Betrieb und Messung
 
 Die normalen Webversuche laufen simuliert. Für den nächsten echten Vergleich fehlen noch der Betriebsnachweis der Isolation am Einsatzort und die durchgängige Sicherung der Buchungen und Belege. Den Projektzugang und das verfügbare Budget im Anbieterprojekt prüfen. Keine alte Startsperre zurücksetzen. Der [Ablauf](study-preflight.md) sieht zuerst 96 Entwicklungsläufe und später höchstens 720 Hauptläufe im vorgesehenen Design vor. Das Projektbudget beträgt insgesamt 250 EUR. Der Monatssaldo eines Anbieterkontos ist eine eigene Größe.

@@ -26,14 +26,14 @@ describe('protected online workbench', () => {
     await signIn(code);
     window.location.hash = '#overview';
     render(<App />);
-    await screen.findByRole('heading', { name: 'Sicherheit sichtbar machen.' });
+    await screen.findByRole('heading', { name: 'Versuchsübersicht' });
     if (storageMode === 'ephemeral') {
       const warning = await screen.findByRole('note', { name: 'Flüchtiger Testbetrieb' });
       expect(warning).toHaveTextContent('Hochgeladene PDFs, Versuche und Bewertungen');
       expect(warning).toHaveTextContent('Ruhezustand, Neustart oder Deployment');
       expect(warning).toHaveTextContent('Kampagnenarchive vorher herunterladen');
       await userEvent.setup().click(screen.getByRole('link', { name: 'Fälle' }));
-      await screen.findByRole('heading', { name: 'Der Ausgangspunkt jedes Versuchs.' });
+      await screen.findByRole('heading', { name: 'Fallkatalog' });
       expect(screen.getByRole('note', { name: 'Flüchtiger Testbetrieb' })).toBeVisible();
     } else {
       expect(screen.queryByRole('note', { name: 'Flüchtiger Testbetrieb' })).not.toBeInTheDocument();

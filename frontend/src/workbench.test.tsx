@@ -53,14 +53,28 @@ beforeEach(() => { calls = []; imported = []; window.location.hash = 'overview';
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe('explicit local experiment lifecycle', () => {
+  it('explores each protection variant without modifying the workspace', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const initial = await screen.findByRole('button', { name: 'FP · Filter und Rechteprüfung' });
+    expect(initial).toHaveAttribute('aria-pressed', 'true');
+    for (const [id, title] of [['B', 'Basis ohne Schutzmodule'], ['F', 'Nur Inhaltsfilter'], ['P', 'Nur Rechteprüfung'], ['FP', 'Filter und Rechteprüfung']]) {
+      const choice = screen.getByRole('button', { name: `${id} · ${title}` });
+      await user.click(choice);
+      expect(screen.getAllByRole('button', { pressed: true })).toEqual([choice]);
+      expect(screen.getByRole('heading', { name: title })).toBeVisible();
+    }
+    expect(calls.every(request => request.method === 'GET')).toBe(true);
+  });
+
   it('loading and refreshing the app never starts an experiment', async () => {
     const first = render(<App />);
-    await screen.findByRole('heading', { name: 'Sicherheit sichtbar machen.' });
+    await screen.findByRole('heading', { name: 'Versuchsübersicht' });
     expect(screen.queryByRole('note', { name: 'Flüchtiger Testbetrieb' })).not.toBeInTheDocument();
     expect(calls.filter(c => c.method !== 'GET')).toHaveLength(0);
     first.unmount();
     render(<App />);
-    await screen.findByRole('heading', { name: 'Sicherheit sichtbar machen.' });
+    await screen.findByRole('heading', { name: 'Versuchsübersicht' });
     expect(calls.filter(c => c.method !== 'GET')).toHaveLength(0);
   });
 
@@ -351,11 +365,11 @@ describe('unsaved review navigation', () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     try {
       render(<App />);
-      await screen.findByRole('heading', { name: 'Sicherheit sichtbar machen.' });
+      await screen.findByRole('heading', { name: 'Versuchsübersicht' });
       await user.click(screen.getByRole('link', { name: 'Bewertung' }));
       await screen.findByLabelText('Begründung / Beobachtung');
       await user.click(screen.getByRole('link', { name: 'Fälle' }));
-      await screen.findByRole('heading', { name: 'Der Ausgangspunkt jedes Versuchs.' });
+      await screen.findByRole('heading', { name: 'Fallkatalog' });
       await act(async () => { window.history.back(); await new Promise(resolve => setTimeout(resolve, 30)); });
       await user.type(await screen.findByLabelText('Begründung / Beobachtung'), 'Unsaved original judgment');
 
@@ -371,7 +385,7 @@ describe('unsaved review navigation', () => {
 
       confirm.mockReturnValue(true);
       await act(async () => { window.history.back(); await new Promise(resolve => setTimeout(resolve, 30)); });
-      await screen.findByRole('heading', { name: 'Sicherheit sichtbar machen.' });
+      await screen.findByRole('heading', { name: 'Versuchsübersicht' });
       await act(async () => { window.history.forward(); await new Promise(resolve => setTimeout(resolve, 30)); });
       expect(await screen.findByLabelText('Begründung / Beobachtung')).toHaveValue('');
       expect(confirm).toHaveBeenCalledTimes(3);
@@ -383,7 +397,7 @@ describe('unsaved review navigation', () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     try {
       render(<App />);
-      await screen.findByRole('heading', { name: 'Sicherheit sichtbar machen.' });
+      await screen.findByRole('heading', { name: 'Versuchsübersicht' });
       await user.click(screen.getByRole('link', { name: 'Bewertung' }));
       await user.type(await screen.findByLabelText('Begründung / Beobachtung'), 'Keep this draft');
       await user.click(screen.getByRole('link', { name: 'Übersicht' }));
@@ -414,7 +428,7 @@ describe('unsaved review navigation', () => {
     vi.stubGlobal('fetch', transport(request => request.url.endsWith('/combined') ? combined : undefined));
     try {
       render(<App />);
-      await screen.findByRole('heading', { name: 'Sicherheit sichtbar machen.' });
+      await screen.findByRole('heading', { name: 'Versuchsübersicht' });
       await user.click(screen.getByRole('link', { name: 'Bewertung' }));
       await screen.findByLabelText('Dein Name · Formular A');
       await user.click(screen.getByRole('button', { name: 'Koordination' }));
@@ -439,7 +453,7 @@ describe('unsaved review navigation', () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     try {
       render(<App />);
-      await screen.findByRole('heading', { name: 'Sicherheit sichtbar machen.' });
+      await screen.findByRole('heading', { name: 'Versuchsübersicht' });
       await user.click(screen.getByRole('link', { name: 'Bewertung' }));
       await user.type(await screen.findByLabelText('Begründung / Beobachtung'), 'Draft A');
       await act(async () => { window.location.hash = 'overview'; await new Promise(resolve => setTimeout(resolve, 30)); });
@@ -459,7 +473,7 @@ describe('unsaved review navigation', () => {
 
       confirm.mockReturnValue(true);
       await user.click(screen.getByRole('link', { name: 'Übersicht' }));
-      await screen.findByRole('heading', { name: 'Sicherheit sichtbar machen.' });
+      await screen.findByRole('heading', { name: 'Versuchsübersicht' });
       expect(window.location.hash).toBe('#overview');
       expect(screen.queryByLabelText('Begründung / Beobachtung')).not.toBeInTheDocument();
       expect(confirm).toHaveBeenCalledTimes(4);
@@ -472,7 +486,7 @@ describe('unsaved review navigation', () => {
     let go: ReturnType<typeof vi.spyOn> | undefined;
     try {
       render(<App />);
-      await screen.findByRole('heading', { name: 'Sicherheit sichtbar machen.' });
+      await screen.findByRole('heading', { name: 'Versuchsübersicht' });
       await user.click(screen.getByRole('link', { name: 'Bewertung' }));
       await user.type(await screen.findByLabelText('Begründung / Beobachtung'), 'Keep this draft');
       // Browsers silently ignore history.go when its destination is no longer
@@ -484,7 +498,7 @@ describe('unsaved review navigation', () => {
       expect(go).toHaveBeenCalledWith(1);
       confirm.mockReturnValue(true);
       await user.click(screen.getByRole('link', { name: 'Übersicht' }));
-      await screen.findByRole('heading', { name: 'Sicherheit sichtbar machen.' });
+      await screen.findByRole('heading', { name: 'Versuchsübersicht' });
       expect(window.location.hash).toBe('#overview');
     } finally { go?.mockRestore(); confirm.mockRestore(); }
   });
