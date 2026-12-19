@@ -33,6 +33,7 @@ INDEX_NAME = "workspace-index.json"
 FORMAT_KIND = "security-lab-workspace"
 COMMIT_PATTERN = re.compile(r"[0-9a-f]{40}\Z")
 KNOWN_ROOTS = {"campaigns", "documents", "reviews", "workers", "studies", "metadata", "operations"}
+LUNA_PILOT = Path("studies/luna-clean-first")
 OPERATIONAL_EVIDENCE_DIRS = {"persistence-20261102"}
 MAX_SOURCE_COMMITS = 32
 SOURCE_LOCKFILES = ("pyproject.toml", "uv.lock", "frontend/package-lock.json")
@@ -185,7 +186,7 @@ def _check_workspace(workspace: Path) -> dict[str, Any]:
     root_reviews = _check_root_reviews(workspace)
     rehearsal = _clean_b_rehearsal_evidence(workspace, CLEAN_B_REHEARSAL.as_posix() in campaigns)
     paid = verify_paid_attempt(workspace)
-    pilot = reject_symlinks(workspace / "studies/luna-clean-first", workspace)
+    pilot = reject_symlinks(workspace / LUNA_PILOT, workspace)
     marker_only = (rehearsal is not None and not rehearsal["campaign_present"]
                    or paid is not None and paid["state"] == "interrupted")
     return {"campaigns": campaigns, "documents": documents, "verified_root_reviews": root_reviews,
@@ -558,15 +559,19 @@ def _verify_into(path: Path, destination: Path) -> dict:
         workspace.mkdir(exist_ok=True)
         _workspace_files(workspace)
         check = _check_workspace(workspace)
+        sources = index["sources"]
         for name in SOURCE_LOCKFILES:
-            if not (destination / "source" / index["sources"]["current_commit"] / name).is_file():
+            if not (destination / "source" / sources["current_commit"] / name).is_file():
                 raise ValueError("Required source lockfiles missing")
         coverage = _source_coverage(check, destination / "source")
+        # A partial pilot can lack a commit ID, so it cannot appear in missing_commits.
+        pilot_covered = (not (workspace / LUNA_PILOT).exists()
+                         or check["luna_pilot_source_commit"] in sources["included_commits"])
         return {"verified": True, "authenticity_verified": False, "schema_version": 1,
                 "archive_sha256": archives._sha(path), "files": len(index["files"]),
                 "expanded_bytes": sum(item["size"] for item in index["files"].values()),
-                "source_snapshots": index["sources"], "campaign_source_verified": coverage,
-                "source_evidence_complete": all(coverage.values()) and not index["sources"]["missing_commits"],
+                "source_snapshots": sources, "campaign_source_verified": coverage,
+                "source_evidence_complete": pilot_covered and all(coverage.values()) and not sources["missing_commits"],
                 **check}
     except (zipfile.BadZipFile, zipfile.LargeZipFile, UnicodeError, OSError, KeyError, TypeError) as exc:
         raise ValueError("Invalid or inconsistent workspace backup") from exc

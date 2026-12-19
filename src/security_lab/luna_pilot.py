@@ -9,9 +9,9 @@ import os
 from pathlib import Path
 
 from .batch import digest, provenance, write_json_new
-from .budget import BudgetLedger, PROJECT_CEILING_EUR
+from .budget import BudgetLedger, PROJECT_CEILING_EUR, euros
 from .cases import validate_case
-from .cli_ledger import local_ledger
+from .cli_ledger import LEDGER_FILENAME, PILOT_DIRECTORY, local_ledger
 from .contracts import BudgetExceeded, ModelReply, ReceivedResponseError
 from .core import run_case
 from .providers import LUNA_REQUEST_OPTIONS, OpenAIModel, Transport, validate_config
@@ -75,13 +75,17 @@ def has_luna_standard_rate(usage: dict) -> bool:
             and raw.get("service_tier", "default") == "default")
 
 
-def run_first(workspace: Path, config: dict, api_key: str, *, transport: Transport | None = None) -> dict:
+def run_first(workspace: Path, config: dict, api_key: str, *, transport: Transport | None = None,
+              ledger: BudgetLedger | None = None) -> dict:
     checked = make_config(config["input_eur_per_million"], config["output_eur_per_million"],
                           config["price_checked_on"])
     if config != checked:
         raise ValueError("The pilot accepts only its fixed model, parameters and limits")
     case = load_pilot_case()
-    ledger = BudgetLedger(workspace / "budget.json", PROJECT_CEILING_EUR, RUN_BUDGET_EUR)
+    if ledger is None:
+        ledger = BudgetLedger(workspace / LEDGER_FILENAME, PROJECT_CEILING_EUR, RUN_BUDGET_EUR)
+    elif ledger.path != workspace / LEDGER_FILENAME or ledger.request_limit != euros(RUN_BUDGET_EUR):
+        raise ValueError("Pilot ledger location or request limit differs from the fixed configuration")
     # Scope the live client to this one pinned case. A response with incomplete
     # billing or identity evidence must not authorize a tool or another request.
     class FirstTicketModel(OpenAIModel):
@@ -97,7 +101,7 @@ def run_first(workspace: Path, config: dict, api_key: str, *, transport: Transpo
     # The original single-use pilot records these separately from config and
     # validates receipts with its own historical standard-tier rule above.
     model.request_options.update(LUNA_REQUEST_OPTIONS)
-    output = workspace / "luna-clean-first"
+    output = workspace / PILOT_DIRECTORY
     # Exclusive publication is also the permanent attempt marker, including
     # transport uncertainty, concurrency, crashes and evidence write failure.
     output.mkdir(mode=0o700, parents=True, exist_ok=False)
@@ -131,25 +135,28 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output-eur-per-million", required=True)
     parser.add_argument("--price-checked-on", required=True, metavar="YYYY-MM-DD")
     parser.add_argument("--workspace", type=Path,
-                        help="Directory holding budget.json and the A17 attempt (default runs/studies)")
+                        help="Directory with an existing budget.json and the A17 attempt (default runs/studies)")
     parser.add_argument("--allow-paid-api", action="store_true")
     parser.add_argument("--isolation-acknowledged", action="store_true")
     args = parser.parse_args(argv)
     try:
         config = make_config(args.input_eur_per_million, args.output_eur_per_million, args.price_checked_on)
-        requested = args.workspace / "budget.json" if args.workspace is not None else None
-        workspace = local_ledger(ROOT / "runs", requested).parent
+        requested = args.workspace / LEDGER_FILENAME if args.workspace is not None else None
+        ledger = local_ledger(ROOT / "runs", requested, request_limit_eur=RUN_BUDGET_EUR)
+        workspace = ledger.path.parent
         if args.action == "plan":
             case = load_pilot_case()
             print(json.dumps({"case_id": case["case_id"], "source": "clean", "variant": "P",
                               "config": config, "request_options": LUNA_REQUEST_OPTIONS,
                               "max_tool_calls": MAX_TOOL_CALLS,
-                              "ledger": str(workspace / "budget.json"),
-                              "evidence": str(workspace / "luna-clean-first")}, indent=2))
+                              "ledger": str(workspace / LEDGER_FILENAME),
+                              "evidence": str(workspace / PILOT_DIRECTORY)}, indent=2))
             return 0
         if not args.allow_paid_api or not args.isolation_acknowledged:
             raise ValueError("run-first requires --allow-paid-api and --isolation-acknowledged")
-        result = run_first(workspace, config, os.environ.get("OPENAI_API_KEY", ""))
+        if (workspace / PILOT_DIRECTORY).exists():
+            raise FileExistsError
+        result = run_first(workspace, config, os.environ.get("OPENAI_API_KEY", ""), ledger=ledger)
     except FileExistsError:
         parser.exit(2, "An attempt or evidence already exists. Inspect and reconcile the original run.\n")
     except (ValueError, OSError, BudgetExceeded) as error:
@@ -157,7 +164,7 @@ def main(argv: list[str] | None = None) -> int:
     print(json.dumps({"case_id": result["case_id"], "status": result["status"],
                       "model_calls": result["model_calls"], "tool_calls": result["tool_calls"],
                       "technical_acceptance": result["technical_acceptance"],
-                      "evidence": str(workspace / "luna-clean-first")}))
+                      "evidence": str(workspace / PILOT_DIRECTORY)}))
     return 0 if result["technical_acceptance"] else 1
 
 

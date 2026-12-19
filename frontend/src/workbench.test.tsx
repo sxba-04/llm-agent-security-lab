@@ -60,11 +60,15 @@ describe('explicit local experiment lifecycle', () => {
     vi.stubGlobal('fetch', transport(request => request.url === '/api/campaigns' ? pending : undefined));
     render(<App />);
     await screen.findByText('Versuche werden geladen …');
+    expect(screen.getByRole('heading', { name: 'Versuchsübersicht' })).toBeVisible();
     expect(screen.queryByText('Gespeicherte Versuche')).not.toBeInTheDocument();
     fail(new Error('Versuchsbestand nicht verfügbar'));
     await screen.findByRole('alert');
     expect(screen.queryByText('Noch keine Mock-Versuche')).not.toBeInTheDocument();
     expect(screen.queryByText('Prüfbare Laufprotokolle')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Neuer Mock-Versuch' })).toBeEnabled();
+    await user.click(screen.getByRole('button', { name: 'P · Nur Rechteprüfung' }));
+    expect(screen.getByRole('heading', { name: 'Nur Rechteprüfung' })).toBeVisible();
     vi.stubGlobal('fetch', transport());
     await user.click(screen.getByRole('button', { name: 'Erneut versuchen' }));
     expect(await screen.findByText('Noch keine Mock-Versuche')).toBeVisible();
@@ -311,6 +315,10 @@ describe('damaged campaign isolation', () => {
     const counter = screen.getByText('Prüfbare Laufprotokolle').closest('.stat-card');
     expect(counter).toHaveTextContent('3');
     expect(counter).not.toHaveTextContent('102');
+    const damagedRow = screen.getByRole('button', { name: /damaged-campaign/ });
+    expect(damagedRow).not.toHaveTextContent('99/99');
+    expect(damagedRow).toHaveTextContent('—Nicht prüfbar');
+    expect(screen.getByRole('button', { name: /healthy-campaign/ })).toHaveTextContent('3/3');
     await user.click(screen.getByRole('link', { name: 'Versuche' }));
     await user.click(await screen.findByRole('button', { name: 'damaged-campaign' }));
     await screen.findByRole('alert');

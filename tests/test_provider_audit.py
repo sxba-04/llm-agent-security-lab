@@ -45,6 +45,7 @@ class ProviderAuditTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
+        self.enterContext(patch("security_lab.cli.ROOT", self.root))
         self.case = load_cases(Path(__file__).parents[1] / "cases/dev")[0]
 
     def campaign(self, replies, name):
@@ -72,6 +73,8 @@ class ProviderAuditTests(unittest.TestCase):
         return manifest, record, ledger, calls
 
     def test_cli_persists_and_sends_requested_profile_across_clean_tool_round_trip(self):
+        ledger = BudgetLedger(self.root / "budget.json")
+        ledger.settle(ledger.reserve("0.12"), "0.01")
         profile = {"reasoning_effort": "none", "service_tier": "default"}
         config_path = self.root / "config.json"
         config_path.write_text(json.dumps({**CONFIG, "model": "gpt-6-luna", **profile}), encoding="utf-8")
@@ -197,6 +200,9 @@ class ProviderAuditTests(unittest.TestCase):
             config_path.write_text(json.dumps(config))
             output = self.root / (str(index) + ".campaign")
             ledger = self.root / (str(index) + ".ledger.json")
+            prior = BudgetLedger(ledger)
+            prior.settle(prior.reserve("0.12"), "0.01")
+            before = ledger.read_bytes()
             stdout, stderr = io.StringIO(), io.StringIO()
             with self.subTest(index=index), patch.dict("os.environ", {"OPENAI_API_KEY": "FAKE-ENV-SECRET"}), patch(
                     "security_lab.providers._http_transport", side_effect=AssertionError("network attempted")), redirect_stdout(stdout), redirect_stderr(stderr):
@@ -205,7 +211,7 @@ class ProviderAuditTests(unittest.TestCase):
                              "--output", str(output), "--ledger", str(ledger)])
             self.assertEqual(code, 2)
             self.assertFalse(output.exists())
-            self.assertFalse(ledger.exists())
+            self.assertEqual(ledger.read_bytes(), before)
             for marker in ("FAKE-ENV-SECRET", "FAKE-NESTED-SECRET"):
                 self.assertNotIn(marker, stdout.getvalue() + stderr.getvalue())
 

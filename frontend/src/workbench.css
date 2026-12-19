@@ -35,6 +35,7 @@ h2 { font-weight: 600; letter-spacing: -.022em; }
 .page-heading p { font-size: 14px; }
 .breadcrumb { font-size: 13px; }
 .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0 0 22px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.stats-grid.partial { grid-template-columns: 1fr 1fr; }
 .stat-card { min-width: 0; padding: 20px 24px; }
 .stat-card + .stat-card { border-left: 1px solid var(--line); }
 .stat-card strong { display: block; font-size: 31px; letter-spacing: -.04em; font-weight: 560; line-height: 1.1; margin-top: 11px; }
@@ -72,7 +73,7 @@ h2 { font-weight: 600; letter-spacing: -.022em; }
 .variant-explanation > [aria-hidden=true] { visibility: hidden; }
 .variant-description h2 { font-size: clamp(24px, 2vw, 30px); letter-spacing: -.035em; margin: 13px 0 8px; font-weight: 550; line-height: 1.22; }
 .variant-description p { font-size: 14px; color: #c5cad5; margin: 0; min-height: 4.65em; max-width: 455px; line-height: 1.55; }
-.variant-switch { display: flex; gap: 7px; margin-top: 17px; }
+.variant-switch { display: flex; gap: 7px; margin: 17px 0 0; min-width: 0; padding: 0; border: 0; }
 .variant-switch button {
   min-height: 38px; width: 52px; border-radius: 6px; color: #e1e4eb; background: #292e36;
   border: 1px solid #474d56; font-weight: 590; font-size: 13px;

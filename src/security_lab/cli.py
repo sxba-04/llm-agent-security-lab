@@ -37,7 +37,7 @@ def parser() -> argparse.ArgumentParser:
                              help="Operator confirms independently verified outer containment; flag itself is no sandbox")
             cmd.add_argument("--ledger", type=Path,
                              help="Project budget file (default runs/studies/budget.json). "
-                                  "Select an existing legacy ledger explicitly after reconciliation.")
+                                  "Other paths require an existing, reconciled ledger.")
     cmd = sub.add_parser("summarize", help="Recompute summary from hash-checked original records")
     cmd.add_argument("directory", type=Path)
     cmd.add_argument("--output", type=Path, required=True)
@@ -85,14 +85,12 @@ def _factory(args: argparse.Namespace):
         raise ValueError("Specify --api-config with verified model, price and request limits")
     if args.ledger is None and Path.cwd() != ROOT:
         raise ValueError("Outside the project root, explicitly select the project ledger with --ledger.")
-    ledger_path = local_ledger(ROOT / "runs", args.ledger)
+    ledger = local_ledger(ROOT / "runs", args.ledger)
     from .providers import OpenAIModel, validate_config
     config = validate_config(json.loads(args.api_config.read_text(encoding="utf-8")))
     api_key = os.environ.get("OPENAI_API_KEY", "")
     if not api_key.strip():
         raise ValueError("OPENAI_API_KEY is not configured")
-    from .budget import BudgetLedger
-    ledger = BudgetLedger(ledger_path, limit_eur=250, request_limit_eur=1.0)
     model = OpenAIModel(config, api_key, ledger)
     # One provider instance shares its run cap across all cases, not one cap per case.
     return lambda case, source: model, {"provider": "openai", **config}

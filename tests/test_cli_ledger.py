@@ -1,6 +1,7 @@
 """Both offline CLI preflights must retain existing local spending history."""
 from contextlib import chdir, redirect_stderr, redirect_stdout
 from datetime import date
+import hashlib
 import io
 import json
 from pathlib import Path
@@ -9,7 +10,9 @@ import unittest
 from unittest.mock import patch
 
 from security_lab import cli, luna_pilot
+from security_lab.batch import digest
 from security_lab.budget import BudgetLedger
+from security_lab.contracts import BudgetExceeded
 
 
 class CliLedgerTests(unittest.TestCase):
@@ -25,14 +28,34 @@ class CliLedgerTests(unittest.TestCase):
         self.enterContext(patch.object(luna_pilot, "ROOT", self.root))
         self.enterContext(patch.object(cli, "ROOT", self.root))
 
-    def campaign_path(self, *args):
+    def campaign_ledger(self, *args):
         options = cli.parser().parse_args(["run", "--provider", "openai", "--allow-paid-api",
                                            "--isolation-acknowledged", "--api-config", "synthetic.json", *args])
         Path("synthetic.json").write_text("{}")
         with patch("security_lab.providers.validate_config", return_value={}), \
                 patch("security_lab.providers.OpenAIModel") as model, patch.object(cli, "os"):
             cli._factory(options)
-        return model.call_args.args[2].path.absolute()
+        return model.call_args.args[2]
+
+    def campaign_path(self, *args):
+        return self.campaign_ledger(*args).path.absolute()
+
+    def assert_rejected_before_credentials(self, ledger=None):
+        selection = ["--ledger", str(ledger)] if ledger else []
+        workspace = ["--workspace", str(ledger.parent)] if ledger else []
+        args = cli.parser().parse_args(["run", "--provider", "openai", "--allow-paid-api",
+                                        "--isolation-acknowledged", "--api-config", "unused.json",
+                                        *selection])
+        with patch.object(cli, "os") as environment, self.assertRaises(ValueError):
+            cli._factory(args)
+        environment.environ.get.assert_not_called()
+        with patch.object(luna_pilot, "os") as environment, patch.object(luna_pilot, "run_first") as run, \
+                redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as stopped:
+            luna_pilot.main(["run-first", *self.pilot_args, "--allow-paid-api", "--isolation-acknowledged",
+                             *workspace])
+        self.assertEqual(stopped.exception.code, 2)
+        environment.environ.get.assert_not_called()
+        run.assert_not_called()
 
     def pilot_plan(self, *args):
         with patch.object(luna_pilot, "load_pilot_case", return_value={"case_id": "fixture"}), \
@@ -48,7 +71,8 @@ class CliLedgerTests(unittest.TestCase):
         self.assertFalse(self.current.parent.exists())
 
     def test_legacy_history_needs_an_explicit_choice_without_moving_or_resetting_it(self):
-        BudgetLedger(self.legacy).reserve("0.12")
+        ledger = BudgetLedger(self.legacy)
+        ledger.settle(ledger.reserve("0.12"), "0.11")
         before = self.legacy.read_bytes()
         with self.assertRaisesRegex(ValueError, "ledger"):
             self.campaign_path()
@@ -73,7 +97,7 @@ class CliLedgerTests(unittest.TestCase):
         self.assertFalse(self.current.exists())
 
     def test_explicit_legacy_path_cannot_recreate_missing_project_history(self):
-        with self.assertRaisesRegex(ValueError, "legacy ledger is missing"):
+        with self.assertRaisesRegex(ValueError, "ledger is missing"):
             self.campaign_path("--ledger", str(self.legacy))
         with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             self.pilot_plan("--workspace", str(self.legacy.parent))
@@ -95,20 +119,77 @@ class CliLedgerTests(unittest.TestCase):
                 marker = self.legacy.parent / name
                 marker.parent.mkdir(parents=True, exist_ok=True)
                 marker.touch()
-                options = cli.parser().parse_args(["run", "--provider", "openai", "--allow-paid-api",
-                                                   "--isolation-acknowledged", "--api-config", "unused.json"])
-                with patch.object(cli, "os") as environment, self.assertRaisesRegex(ValueError, "ledger"):
-                    cli._factory(options)
-                environment.environ.get.assert_not_called()
-                with patch.object(luna_pilot, "os") as environment, patch.object(luna_pilot, "run_first") as run, \
-                        redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as stopped:
-                    luna_pilot.main(["run-first", *self.pilot_args, "--allow-paid-api", "--isolation-acknowledged"])
-                self.assertEqual(stopped.exception.code, 2)
-                environment.environ.get.assert_not_called()
-                run.assert_not_called()
+                self.assert_rejected_before_credentials()
                 self.assertTrue(marker.exists())
                 self.assertFalse(self.current.exists())
                 marker.unlink()
+
+    def test_only_the_shared_project_default_may_be_new(self):
+        for directory in ("elsewhere", "elsewhere/studies", "runs/typo"):
+            with self.subTest(directory=directory):
+                self.assert_rejected_before_credentials(self.root / directory / "budget.json")
+                self.assertFalse((self.root / directory).exists())
+        self.assertEqual(self.campaign_path("--ledger", str(self.current)), self.current)
+        self.assertFalse(self.current.parent.exists())
+
+    def test_a_second_workspace_cannot_hide_a_project_account(self):
+        other = self.root / "different/budget.json"
+        for path in (other, self.current):
+            ledger = BudgetLedger(path)
+            ledger.settle(ledger.reserve("0.12"), "0.01")
+        self.assert_rejected_before_credentials(other)
+
+    def test_invalid_halted_and_unsettled_ledgers_stop_both_clis_without_writing(self):
+        ledger = BudgetLedger(self.current)
+        pending = ledger.reserve("0.12")
+        unsettled = self.current.read_bytes()
+        ledger.settle(pending, "0.13")
+        for raw in (b"{", unsettled, self.current.read_bytes()):
+            with self.subTest(length=len(raw)):
+                self.current.write_bytes(raw)
+                self.assert_rejected_before_credentials(self.current)
+                self.assertEqual(self.current.read_bytes(), raw)
+                self.assertEqual(list(self.current.parent.iterdir()), [self.current])
+
+    def test_local_preflight_cannot_arm_a_study_or_recreate_a_lost_custom_account(self):
+        original = BudgetLedger(self.root / "other/budget.json")
+        original.settle(original.reserve("0.12"), "0.01")
+        selected = self.campaign_ledger("--ledger", str(original.path))
+        with self.assertRaises(BudgetExceeded):
+            selected.reserve("0.10", require_existing=True)
+        original.path.unlink()
+        with self.assertRaises(BudgetExceeded):
+            selected.reserve("0.10")
+        self.assertFalse(original.path.exists())
+
+    def test_a17_receipts_must_match_at_both_pilot_locations(self):
+        for path in (self.root / "other/studies/budget.json", self.legacy):
+            with self.subTest(path=path):
+                ledger = BudgetLedger(path)
+                entry = ledger.reserve("0.12")
+                ledger.settle(entry, "0.01")
+                self.write_pilot(path.parent / "luna-clean-first", entry)
+                self.assertEqual(self.campaign_path("--ledger", str(path)), path)
+                original = json.loads(path.read_bytes())
+                original["reservations"][entry]["amount_eur"] = "0"
+                for entries in (original["reservations"], {}):
+                    path.write_text(json.dumps({**original, "reservations": entries}))
+                    self.assert_rejected_before_credentials(path)
+
+    @staticmethod
+    def write_pilot(directory, entry):
+        directory.mkdir()
+        usage = {"reservation_id": entry, "reserved_eur": "0.12", "estimated_cost_eur": "0.01",
+                 "accounting": "reported_usage"}
+        events = [{"type": "model_response", "data": {"usage": usage}}]
+        status = {"status": "completed", "technical_acceptance": True}
+        result = json.dumps({**status, "case_id": "DEV-G1-01", "variant": "P", "is_mock": False,
+                             "model_calls": 1, "events": events}).encode()
+        (directory / "attempt.json").write_bytes(b"{}")
+        (directory / "result.json").write_bytes(result)
+        receipt = {**status, "attempt_sha256": hashlib.sha256(b"{}").hexdigest(),
+                   "result_sha256": hashlib.sha256(result).hexdigest(), "events_digest": digest(events)}
+        (directory / "receipt.json").write_text(json.dumps(receipt))
 
     def test_mock_mode_never_uses_ledger_selection(self):
         self.legacy.parent.mkdir()

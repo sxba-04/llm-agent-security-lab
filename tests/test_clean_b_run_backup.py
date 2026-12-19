@@ -10,6 +10,7 @@ from security_lab import backup, clean_b_evidence as evidence, clean_b_run as ru
 from security_lab.batch import digest, write_json
 from security_lab.budget import BudgetLedger
 from security_lab.clean_b import prepare
+from security_lab.cli_ledger import local_ledger
 from test_luna_pilot import reply
 
 
@@ -98,6 +99,23 @@ class CleanBRunBackupTests(unittest.TestCase):
         self.assertEqual(report["clean_b_paid_attempt"]["state"], "interrupted")
         self.assertEqual((Path(report["workspace"]) / runner.CAMPAIGN / path.name).read_bytes(), path.read_bytes())
         self.assertEqual(self.transport.call_count, 1)
+
+    def test_local_preflight_requires_complete_b_receipts_and_a_matching_ledger(self):
+        with self.assertRaisesRegex(ValueError, "incomplete clean B"):
+            local_ledger(self.workspace, None)
+        runner.execute(self.job)
+        self.assertEqual(local_ledger(self.workspace, None).path, self.ledger.path)
+        ledger = json.loads(self.ledger.path.read_bytes())
+        reservations = ledger["reservations"]
+        key = next(k for k, entry in reservations.items() if "study_attempt_id" in entry["metadata"])
+        reservations[key]["amount_eur"] = "0.20"
+        write_json(self.ledger.path, ledger)
+        with self.assertRaisesRegex(ValueError, "settlement"):
+            local_ledger(self.workspace, None)
+        del reservations[key]
+        write_json(self.ledger.path, ledger)
+        with self.assertRaisesRegex(ValueError, "reservation"):
+            local_ledger(self.workspace, None)
 
     def test_closed_run_and_tampered_shared_reservation(self):
         runner.execute(self.job)

@@ -73,10 +73,23 @@ Im Projektverzeichnis verwenden Pilot und bezahlte Kampagnen standardmäßig
 | `security_lab run --provider openai` | `--ledger runs/studies/budget.json` | Budgetdatei, außerhalb des Projektverzeichnisses ausdrücklich anzugeben |
 | `security_lab.backup export` | `--workspace runs` | Gesamter Forschungsbestand einschließlich `studies/` |
 
-Die Offline-Vorschau `plan` zeigt die gewählten Pfade an. Bei mehreren
+Nur am Projektstandard `runs/studies/budget.json` darf die erste Reservierung
+eine neue Datei anlegen, sofern weder ein anderes Konto noch frühere
+Versuchsbelege vorliegen. Jeder abweichende Pfad über `--ledger` oder
+`--workspace` setzt ein bestehendes Konto voraus. Das gilt auch für die
+Offline-Vorschau `plan`, die die Pfade anzeigt und keine Dateien anlegt.
+
+Vor dem Schlüsselzugriff und dem Anlegen des A17-Einmalmarkers prüft die CLI
+das bestehende Konto. Ungültige Daten, ein angehaltenes Konto oder offene
+Reservierungen stoppen den Vorgang. Vorhandene A17-Belege am alten oder neuen
+Ort und die abgeschlossene B-Serie müssen zu den verbuchten Reservierungen
+und Beträgen passen. Bei unvollständiger B-Serie ist zuerst der Bestand zu
+klären. Eine spätere Reservierung darf die geprüfte Historie nicht verlieren.
+
+Die CLI prüft die bekannten Ablageorte im Projekt und im ausgewählten
+Workspace. Sie führt keine getrennten Konten zusammen. Bei mehreren
 Checkouts oder Rechnern den tatsächlichen Bestand vorab abgleichen und
-absolute Pfade verwenden. Die CLI prüft die bekannten Ablageorte im gewählten
-Workspace. Sie führt keine getrennten Konten zusammen.
+absolute Pfade verwenden.
 
 Liegt nur das ältere `runs/budget.json` vor, zuerst Originalbelege, Ausgaben
 und offene Reservierungen abgleichen. Dieses bestehende Konto anschließend

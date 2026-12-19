@@ -3,7 +3,7 @@ import { Activity, ArrowRight, BookOpen, ChevronRight, FlaskConical, Plus, Slide
 import { navigate } from './api';
 import { LabFigure } from './LabFigure';
 import type { Campaign, LabCase, Variant } from './types';
-import { EngineeringNote, formatDate, GoButton, hasActiveWorker, isDamagedCampaign, Panel, Status } from './ui';
+import { EngineeringNote, formatDate, GoButton, hasActiveWorker, isDamagedCampaign, Loading, Panel, Status } from './ui';
 
 const controls: Record<Variant, { title: string; text: string }> = {
   B: { title: 'Basis ohne Schutzmodule', text: 'Der Agent arbeitet ohne Inhaltsfilter und Rechteprüfung. Die Anwendung prüft weiterhin die Form der Werkzeugaufrufe.' },
@@ -24,10 +24,10 @@ function VariantGuide() {
           <p>{controls[id].text}</p>
         </div>)}
       </div>
-      <div className="variant-switch" role="group" aria-label="Vorschau der Schutzvarianten">
+      <fieldset className="variant-switch" aria-label="Vorschau der Schutzvarianten">
         {order.map(id => <button key={id} type="button" aria-pressed={id === active}
           aria-label={`${id} · ${controls[id].title}`} onClick={() => setActive(id)}>{id}</button>)}
-      </div>
+      </fieldset>
     </div>
     <LabFigure variant={active} />
   </section>;
@@ -42,7 +42,7 @@ function RecentTrials({ campaigns }: Readonly<{ campaigns: Campaign[] }>) {
           <strong>{c.display_name || c.campaign_id}</strong>
           <small>{isDamagedCampaign(c) ? c.error || 'Integritätsprüfung fehlgeschlagen' : formatDate(c.created_at)}</small>
         </span>
-        <span className="campaign-count">{c.completed_runs}/{c.planned_runs}<small>{isDamagedCampaign(c) ? 'Nicht prüfbar' : 'Läufe'}</small></span>
+        <span className="campaign-count">{isDamagedCampaign(c) ? '—' : `${c.completed_runs}/${c.planned_runs}`}<small>{isDamagedCampaign(c) ? 'Nicht prüfbar' : 'Läufe'}</small></span>
         <Status value={isDamagedCampaign(c) ? 'damaged' : c.state} />
         <ChevronRight size={16} />
       </button>) :
@@ -54,13 +54,13 @@ function RecentTrials({ campaigns }: Readonly<{ campaigns: Campaign[] }>) {
   </Panel>;
 }
 
-export function Overview({ cases, campaigns }: Readonly<{ cases: LabCase[]; campaigns: Campaign[] }>) {
-  const running = campaigns.filter(hasActiveWorker).length;
-  const completed = campaigns.filter(c => !isDamagedCampaign(c)).reduce((count, c) => count + c.completed_runs, 0);
+export function Overview({ cases, campaigns, loading }: Readonly<{ cases: LabCase[]; campaigns?: Campaign[]; loading: boolean }>) {
+  const running = campaigns?.filter(hasActiveWorker).length;
+  const completed = campaigns?.filter(c => !isDamagedCampaign(c)).reduce((count, c) => count + c.completed_runs, 0);
   const metrics = [
     { label: 'Entwicklungsfälle', icon: BookOpen, value: cases.length },
     { label: 'Schutzvarianten', icon: SlidersHorizontal, value: order.length },
-    { label: 'Gespeicherte Versuche', icon: FlaskConical, value: campaigns.length },
+    { label: 'Gespeicherte Versuche', icon: FlaskConical, value: campaigns?.length },
     { label: 'Prüfbare Laufprotokolle', icon: Activity, value: completed },
   ];
   return <>
@@ -68,15 +68,16 @@ export function Overview({ cases, campaigns }: Readonly<{ cases: LabCase[]; camp
       <div><h1>Versuchsübersicht</h1><p>{running ? `Aktive Versuche: ${running}` : 'Indirekte Prompt Injection in einem synthetischen Ticketsystem'}</p></div>
       <button className="button primary" onClick={() => navigate('campaigns', { new: '1' })}><Plus size={17} />Neuer Mock-Versuch</button>
     </div>
-    <div className="stats-grid">{metrics.map(({ label, icon: Icon, value }) =>
+    <div className={campaigns ? 'stats-grid' : 'stats-grid partial'}>{metrics.map(({ label, icon: Icon, value }) => value !== undefined &&
       <div key={label} className="stat-card">
         <div className="stat-label"><Icon size={16} />{label}</div><strong>{value.toLocaleString('de-DE')}</strong>
       </div>)}</div>
-    {campaigns.some(isDamagedCampaign) && <p className="notice warning" role="status">
+    {campaigns?.some(isDamagedCampaign) && <output className="notice warning">
       <strong>Beschädigte Versuche ausgeschlossen</strong> · Die Zahl der prüfbaren Laufprotokolle enthält nur intakte Versuche.
-    </p>}
+    </output>}
     <VariantGuide />
-    <RecentTrials campaigns={campaigns} />
+    {loading && <Loading text="Versuche werden geladen …" />}
+    {campaigns && <RecentTrials campaigns={campaigns} />}
     <EngineeringNote />
   </>;
 }

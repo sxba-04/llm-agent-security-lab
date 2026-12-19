@@ -44,25 +44,37 @@ class WorkspaceBackupTests(unittest.TestCase):
             self.assertEqual(restored["schema_version"], 1)
             self.assertEqual(restored["luna_pilot_source_commit"], original_commit)
             self.assertIn(original_commit, restored["source_snapshots"]["included_commits"])
+            self.assertTrue(restored["source_evidence_complete"])
             restored_studies = Path(restored["workspace"]) / "studies"
             self.assertEqual((restored_studies / "budget.json").read_bytes(),
                              (attempt.parent / "budget.json").read_bytes())
             self.assertTrue((restored_studies / "luna-clean-first" / "attempt.json").is_file())
 
-    def test_partial_pilot_without_provenance_cannot_be_reported_as_mock_only(self):
+    def test_partial_pilot_is_preserved_without_claiming_complete_sources_or_mock_only(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             workspace, source, *_ = self.fixture(root)
             pilot = workspace / "studies" / "luna-clean-first"
             pilot.mkdir(parents=True)
-            (pilot / "attempt.json").write_bytes(b"{")
-            archive = root / "partial.zip"
-            exported = backup.export_workspace(workspace, source, archive)
-            before = archive.read_bytes()
-            for report in (exported, backup.verify_workspace_backup(archive)):
-                self.assertIsNone(report["luna_pilot_source_commit"])
-                self.assertFalse(report["engineering_only"])
-            self.assertEqual(archive.read_bytes(), before)
+            for name, content in (("truncated", b"{"), ("missing-commit", b'{"provenance":{}}')):
+                with self.subTest(name=name):
+                    attempt = pilot / "attempt.json"
+                    attempt.write_bytes(content)
+                    archive = root / f"{name}.zip"
+                    exported = backup.export_workspace(workspace, source, archive)
+                    before = archive.read_bytes()
+                    verified = backup.verify_workspace_backup(archive)
+                    restored = backup.restore_workspace_backup(archive, root / name)
+                    for report in (exported, verified, restored):
+                        self.assertTrue(report["verified"])
+                        self.assertEqual(report["schema_version"], 1)
+                        self.assertIsNone(report["luna_pilot_source_commit"])
+                        self.assertFalse(report["engineering_only"])
+                        self.assertEqual(report["source_snapshots"]["missing_commits"], [])
+                        self.assertFalse(report["source_evidence_complete"])
+                    recovered = Path(restored["workspace"]) / attempt.relative_to(workspace)
+                    self.assertEqual(recovered.read_bytes(), content)
+                    self.assertEqual(archive.read_bytes(), before)
 
     def test_relative_workspace_exports_regular_campaign_and_nested_rehearsal(self):
         with tempfile.TemporaryDirectory() as temporary:

@@ -131,7 +131,7 @@ Workspace-Pfad aus. Alte Sitzungen werden damit nicht wiederhergestellt.
 | `authenticity_verified` | Bleibt `false`: Wer Bytes und Index gemeinsam ersetzen kann, kann eigene konsistente Belege herstellen |
 | `evidence_complete` | Alle laut Laufmanifest benötigten Ereignisdateien sind vollständig; entspricht der bisherigen Kampagnenprüfung |
 | `campaigns_complete` | Alle enthaltenen Kampagnen haben alle geplanten Läufe abgeschlossen; ein zulässig abgebrochener Versuch bleibt hier unvollständig |
-| `source_evidence_complete` | Alle aufgezeichneten Code-Prüfsummen der Kampagnen passen zu mitgesicherten Git-Snapshots |
+| `source_evidence_complete` | Alle angeforderten Git-Stände sind enthalten und die Code-Prüfsummen der Kampagnen stimmen überein. Bei einem A17-Beleg ohne lesbare Commitangabe bleibt der Wert auch bei leerer Liste `missing_commits` auf `false`. Der Teilbeleg bleibt erhalten. |
 | `campaign_source_verified` | Zeigt fehlende/abweichende Originalstände je Kampagne |
 | `supplementary_operations` | Getrennt aufgeführte historische Betriebsdateien; nur ZIP-Inventar und Byte-Prüfsummen geprüft, keine erneute semantische Freigabe |
 | `engineering_only` | `true`, wenn alle erfassten Kampagnen technische Läufe sind und weder ein A17-Versuch noch ein bezahlter B-Start vorliegt. Schon ein unvollständiger A17-Beleg oder ein unterbrochener bezahlter B-Start ergibt `false`, auch bei null Kampagnen. |
