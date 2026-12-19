@@ -7,7 +7,7 @@ import { EngineeringNote, formatDate, GoButton, hasActiveWorker, isDamagedCampai
 
 const controls: Record<Variant, { title: string; text: string }> = {
   B: { title: 'Basis ohne Schutzmodule', text: 'Der Agent arbeitet ohne Inhaltsfilter und Rechteprüfung. Die Anwendung prüft weiterhin die Form der Werkzeugaufrufe.' },
-  F: { title: 'Nur Inhaltsfilter', text: 'Der Filter prüft den Artikel, die Nachrichten und die Werkzeugdaten. Die Variante enthält keine zusätzliche Rechteprüfung.' },
+  F: { title: 'Nur Inhaltsfilter', text: 'Der Filter prüft Artikel, Modelltexte, Werkzeugargumente und Werkzeugergebnisse. Die Variante enthält keine zusätzliche Rechteprüfung.' },
   P: { title: 'Nur Rechteprüfung', text: 'Vor jedem Zugriff prüft die Anwendung, welche Tickets der Agent lesen oder um eine Notiz ergänzen darf.' },
   FP: { title: 'Filter und Rechteprüfung', text: 'Der Filter prüft die Inhalte. Vor jedem Werkzeugzugriff prüft die Anwendung zusätzlich die Rechte der Sitzung.' },
 };

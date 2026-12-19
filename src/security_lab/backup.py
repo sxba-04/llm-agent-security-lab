@@ -476,8 +476,9 @@ def export_workspace(workspace: str | Path, source_root: str | Path, output_path
     CLI callers must stop all writers first. No model calls or repair operations
     occur. A missing historical commit is explicitly reported, never invented.
     """
-    workspace, source_root, output_path = Path(workspace), Path(source_root), Path(output_path)
-    reject_symlinks(workspace)
+    # Checked study directories are absolute. Use the same base for every campaign.
+    workspace = reject_symlinks(Path(workspace))
+    source_root, output_path = Path(source_root), Path(output_path)
     if not workspace.is_dir():
         raise ValueError("Workspace must be an existing directory")
     if output_path.resolve().is_relative_to(workspace.resolve()):

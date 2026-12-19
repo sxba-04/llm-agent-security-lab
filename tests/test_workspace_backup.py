@@ -1,3 +1,4 @@
+from contextlib import chdir
 import hashlib
 import json
 import shutil
@@ -62,6 +63,24 @@ class WorkspaceBackupTests(unittest.TestCase):
                 self.assertIsNone(report["luna_pilot_source_commit"])
                 self.assertFalse(report["engineering_only"])
             self.assertEqual(archive.read_bytes(), before)
+
+    def test_relative_workspace_exports_regular_campaign_and_nested_rehearsal(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            workspace, source, campaign, _ = self.fixture(root)
+            provenance = json.loads((campaign / "manifest.json").read_bytes())["provenance"]
+            with patch("security_lab.batch.provenance", return_value=provenance):
+                clean_b_rehearsal.rehearse(workspace)
+            with chdir(root):
+                exported = backup.export_workspace(
+                    workspace.relative_to(root), source.relative_to(root), Path("relative.zip"))
+                restored = backup.restore_workspace_backup("relative.zip", "restored")
+            expected = {campaign.relative_to(workspace).as_posix(), clean_b_rehearsal.REHEARSAL.as_posix()}
+            for report in (exported, restored):
+                self.assertEqual(set(report["campaigns"]), expected)
+                self.assertTrue(report["clean_b_rehearsal"]["campaign_present"])
+            marker = clean_b_rehearsal.ATTEMPT
+            self.assertEqual((root / restored["workspace"] / marker).read_bytes(), (workspace / marker).read_bytes())
 
     def test_clean_b_rehearsal_and_its_prior_source_are_verified_after_separate_restore(self):
         with tempfile.TemporaryDirectory() as temporary:

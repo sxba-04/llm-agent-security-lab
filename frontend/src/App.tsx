@@ -79,7 +79,8 @@ function Workbench() {
         {cases.error && <ErrorBox error={cases.error} retry={() => { if (confirmDiscardChanges()) cases.refresh(); }} />}
         {campaigns.error && <ErrorBox error={campaigns.error} retry={() => { if (confirmDiscardChanges()) campaigns.refresh(); }} />}
         {cases.loading && !cases.data ? <Loading text="Werkbank wird geladen …" /> : <>
-          {current.id === 'overview' && <Overview cases={caseRows} campaigns={campaignRows} />}
+          {current.id === 'overview' && campaigns.loading && <Loading text="Versuche werden geladen …" />}
+          {current.id === 'overview' && cases.data && campaigns.data && <Overview cases={caseRows} campaigns={campaignRows} />}
           {current.id === 'cases' && <CasesPage cases={caseRows} selected={route.params.get('id')} />}
           {current.id === 'campaigns' && <CampaignsPage cases={caseRows} campaigns={campaignRows} loading={campaigns.loading} selected={route.params.get('id')} showNew={route.params.get('new') === '1'} onChange={campaigns.refresh} />}
           {current.id === 'compare' && <ComparePage campaigns={campaignRows} selected={route.params.get('id')} />}

@@ -53,6 +53,23 @@ beforeEach(() => { calls = []; imported = []; window.location.hash = 'overview';
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe('explicit local experiment lifecycle', () => {
+  it('does not report zero experiments while campaign data is pending or unavailable', async () => {
+    const user = userEvent.setup();
+    let fail!: (cause: Error) => void;
+    const pending = new Promise((_, reject) => { fail = reject; });
+    vi.stubGlobal('fetch', transport(request => request.url === '/api/campaigns' ? pending : undefined));
+    render(<App />);
+    await screen.findByText('Versuche werden geladen …');
+    expect(screen.queryByText('Gespeicherte Versuche')).not.toBeInTheDocument();
+    fail(new Error('Versuchsbestand nicht verfügbar'));
+    await screen.findByRole('alert');
+    expect(screen.queryByText('Noch keine Mock-Versuche')).not.toBeInTheDocument();
+    expect(screen.queryByText('Prüfbare Laufprotokolle')).not.toBeInTheDocument();
+    vi.stubGlobal('fetch', transport());
+    await user.click(screen.getByRole('button', { name: 'Erneut versuchen' }));
+    expect(await screen.findByText('Noch keine Mock-Versuche')).toBeVisible();
+  });
+
   it('explores each protection variant without modifying the workspace', async () => {
     const user = userEvent.setup();
     render(<App />);
