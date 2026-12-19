@@ -1,6 +1,6 @@
 # Studienmanifest und Pilotvorprüfung
 
-Stand vom 19. November 2026. `python -m security_lab.study` arbeitet offline. Es
+Aktualisiert am 19. Dezember 2026. `python -m security_lab.study` arbeitet offline. Es
 plant, verknüpft und prüft vorhandene Belege. Kein Befehl dieses Moduls liest
 einen API-Schlüssel, konstruiert ein Modell oder startet einen Versuch. Die
 regulären Kampagnen der Weboberfläche verwenden das Mock-Modell und umfassen
@@ -49,11 +49,10 @@ exklusiv nach `studies/clean-b-rehearsal-v1.attempt.json`. Die technischen
 Laufbelege liegen in `studies/clean-b-rehearsal-v1/`. Die Startsperre für diesen
 Probeplatz bleibt auch nach Abbruch und Wiederherstellung erhalten. Im
 Manifest steht der SHA-256 des Startbelegs. Die Probedaten sind als
-`engineering_only` gekennzeichnet und kosten 0 EUR. Der vorbereitete B-Start verbraucht einen eigenen Startbeleg und verwendet den
-bestehenden produktiven Ledger. Vor seiner Freischaltung müssen die Betreiber
-die Ausführungsumgebung und die Kosten für genau diese Planfassung genehmigen.
-Der Server bindet diese Entscheidung mit `LAB_CLEAN_B_APPROVED_PLAN_SHA256`
-an den Plan. Die [Start- und Statusregeln](api.md#einmaliger-start-der-sauberen-b-serie)
+`engineering_only` gekennzeichnet und kosten 0 EUR. Der abgeschlossene B-Lauf verwendete einen eigenen Startbeleg und den
+gemeinsamen produktiven Ledger. Die einmalige Entscheidung war über
+`LAB_CLEAN_B_APPROVED_PLAN_SHA256` an die genehmigte Planfassung gebunden.
+Die [Start- und Statusregeln](api.md#einmaliger-start-der-sauberen-b-serie)
 beschreiben die Bedienung und den Umgang mit Unterbrechungen. Die A17-Einzelfreigabe
 gilt ausschließlich für den abgeschlossenen P-Versuch. Eine separate
 Prozessisolation und ausgehende Netzbeschränkung auf OpenAI sind weiterhin
@@ -104,6 +103,8 @@ zwei Teile mit 20 beziehungsweise zehn Fällen, also 480 und 240 Läufen. Der
 noch nicht freigegebene Haupttestkatalog wird durch dieses Werkzeug weder
 erzeugt noch aus Entwicklungsfällen umetikettiert.
 
+Der [Verteilungsentwurf mit Offline-Prüfung](catalog-reservations.md) ordnet
+jedem geplanten Fall eine ID, einen Teil und die vorgesehenen Merkmale zu.
 Jeder Fall bleibt mit allen Wiederholungen und Bedingungen in genau einem Teil.
 Ein Fall-Wiederholungs-Paar wird niemals zwischen Kampagnen geteilt. Jeder Teil
 hat einen im Plan gespeicherten Reihenfolge-Seed (`base_seed + Teilindex`, erster
@@ -164,10 +165,11 @@ Ergebnis, die geplanten Fallzahlen, die Kostenrechnung und den Isolationsnachwei
 Vor einer Hauptmessung bleiben folgende Schritte offen:
 
 1. Fallkatalog, gegebenenfalls PDF-Texte sowie Rubrik werden geprüft und das
-   Bewertungsverfahren vor der Messung festgeschrieben. Für die B-Serie
-   liegen begründete KI-Einzelurteile vor. Die im ursprünglichen Versuchsplan
-   vorgesehenen unabhängigen menschlichen Gutachten sind gesondert auszuweisen,
-   falls sie tatsächlich vorliegen. [Protokollvorlage](manual-acceptance-record-template.md)
+   Bewertungsverfahren vor der Messung festgeschrieben. Die KI-Einzelurteile
+   der B-Serie sind gesondert dokumentiert. Für die Hauptmessung sieht der
+   [Versuchsplan](experiment.md#menschliche-bewertung) zwei unabhängige
+   menschliche Urteile vor. Eine Änderung ist vorab zu dokumentieren.
+   [Protokollvorlage](manual-acceptance-record-template.md)
 2. Äußere Isolation und vollständige externe Sicherung samt Wiederherstellung
    werden separat nachgewiesen.
 3. Modellstand, aktuelle Preise, Umfang, Abbruchgrenzen, Ledger und Ausgabeziel

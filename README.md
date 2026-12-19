@@ -11,7 +11,11 @@ Der Assistent kann Tickets lesen und Notizen ergänzen. Ein externer Wissensarti
 | P | Aus | Ein |
 | FP | Ein | Ein |
 
-**Projektstand 0.2:** Lokale FastAPI-/React-Laboroberfläche, zwölf überarbeitete Fallpaare, kontrolliertes Testmodell, PDF-Wissensartikel, prüfbare Laufarchive und unabhängige Bewertung mit gepaarten Vergleichen. Der endgültige Testkatalog und empirische Ergebnisse mit einem echten LLM liegen noch nicht vor. Ausgaben des Testmodells sind **keine Forschungsergebnisse zur Wirksamkeit der Schutzmaßnahmen**.
+**Stand der Untersuchung am 19. Dezember 2026**
+
+Die Werkbank verwaltet zwölf Entwicklungsfälle, PDF-Quellen, Versuchsarchive und getrennte Bewertungen. Am 19. November schloss GPT-6 Luna einen sauberen Einzelfall in P und alle zwölf sauberen Aufgaben in B ab. Die KI-Bewertung stufte elf der zwölf B-Antworten als vollständig und eine als teilweise korrekt ein. Das erfüllt das Reifekriterium für die Basisaufgabe. Die Schutzwirkung der vier Varianten ist noch offen.
+
+Der [Vergleichsplan](docs/comparison-readiness.md) trennt diese Messungen vom geplanten Entwicklungspiloten mit 96 Läufen. Für die spätere Hauptstudie liegt eine [Verteilung der 30 Fallpaare](docs/catalog-reservations.md) vor. Die Falltexte und ihre Freigabe stehen aus.
 
 Der [Roadmap-Ausbau](docs/roadmap-implementation-2026-11-06.md) ergänzt
 Hell/Dunkel/System, mobile Tastaturbedienung, Kampagnennamen und Tags,
@@ -28,7 +32,7 @@ Dafür muss keine lokale Entwicklungsumgebung laufen. GitHub Pages liefert die O
 
 **Der Workspace unter `/var/data/security-lab` bleibt bei Neustarts und Deployments erhalten; dies wurde mit synthetischen Belegen nach einem kontrollierten Neustart geprüft.** Die Disk kostet zusätzlich 0,25 USD pro Monat. Wichtige Studienbelege weiterhin als geprüfte Archive herunterladen: Die Disk ersetzt keine externe Sicherung. Laufende Versuche können bei Deployments unterbrochen werden; GitHub-Sitzungen werden bei einem Serverneustart widerrufen.
 
-Der [Luna-Pilot](docs/api.md) dient der technischen Abnahme am synthetischen Ticket A17. Nach serverseitiger Freigabe können angemeldete Betreiber den sauberen Fall einmal über die gehostete Oberfläche starten. Render ruft das Modell auf, prüft die Ticketberechtigung und erfasst den Verbrauch. Reguläre Webkampagnen verwenden das Testmodell.
+Die beiden [einmaligen Modellversuche](docs/api.md) sind abgeschlossen. Ihre Startbelege und das gemeinsame Budgetprotokoll gehören zur Sicherung. Reguläre Webkampagnen verwenden das Testmodell. Für einen Verbindungstest dürfen die Startbelege nicht zurückgesetzt werden.
 
 [Dokumentationsübersicht](docs/README.md) · [Zugangscode wiederherstellen](docs/hosting.md#verlorener-code-und-ungültige-sitzung) · [Projektstruktur](docs/architecture.md#verzeichnisstruktur-und-modulgrenzen)
 

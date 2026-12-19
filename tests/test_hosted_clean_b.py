@@ -166,8 +166,9 @@ class HostedCleanBTests(unittest.TestCase):
         self.assertEqual(self.status(restarted), final)
         self.assertEqual(restarted.post(RUN, headers=headers).status_code, 409)
         # Export with a clean local source checkout even when development has uncommitted changes.
+        # The temporary workspace can be on a different filesystem from the repository.
         source = self.root / "source"
-        subprocess.run(["git", "clone", "--quiet", "--local", str(CASES.parents[1]), str(source)],
+        subprocess.run(["git", "clone", "--quiet", "--local", "--no-hardlinks", str(CASES.parents[1]), str(source)],
                        check=True, capture_output=True)
         archive = self.root / "saved.zip"
         export_workspace(self.workspace, source, archive)
