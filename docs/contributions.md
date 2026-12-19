@@ -1,5 +1,9 @@
 # Beiträge und KI-Unterstützung
 
+Für die aktuelle Planung siehe [Studienstand](studienstand.md). Frühe Einträge beschreiben den jeweiligen Bearbeitungszeitpunkt.
+
+## Umsetzung des Ausbauplans am 6. November 2026
+
 Am 6. November 2026 beauftragte Sebastian die Umsetzung der November-Roadmap.
 ChatGPT/Codex implementierte Oberfläche, Tests, Gesamtsicherung, lokale Diagnose,
 Studienmanifest, Kampagnenkomfort und Ressourcenmessung mit getrennten
@@ -7,7 +11,7 @@ Implementierungs- und Gegenprüfungsaufgaben. Die unabhängigen Prüfungen fande
 unter anderem konkurrierende Metadatenzugriffe, unvollständige Sicherungsinventare,
 ein Rennen beim Wiederherstellungsziel und zu schwache Manifestvalidierung;
 die Korrekturen erhielten Regressionstests. Die
-[Umsetzungsnachweise](roadmap-implementation-2026-11-06.md) unterscheiden lokale
+[Umsetzungsnachweise](archive/2026-11/roadmap-implementation-2026-11-06.md) unterscheiden lokale
 Tests, GitHub-CI und tatsächliche Live-Prüfungen. Keine menschlichen Urteile,
 Autorenfreigaben oder empirischen Modellbefunde wurden erzeugt.
 
@@ -23,7 +27,7 @@ Die Studienarbeit wird von Sebastian Herrmann und Jonah Häuser verantwortet. Ei
 | 23.10.2026 | Auswahl FastAPI/React und PDF-Artikelimport, Zustimmung zur abgeschlossenen Review-Prüfung vor Merge | Ausdrückliche Entscheidung des Teams im Projektchat | In Implementierung und Projektregeln übernommen |
 | 23.10.2026 | Review-Korrekturen, Quellenzuordnung, Vergleichsauswertung, Weboberfläche, PDF-Verarbeitung und Archive | ChatGPT/Codex mit paralleler Implementierung und unabhängigen technischen Gegenprüfungen | Technischer Prüfstand siehe validation.md; fachliche Freigabe der Fälle und echte menschliche Bewertungen stehen aus |
 | 23.10.2026 | Korrektur vorübergehender Windows-Dateisperren beim atomaren Speichern von Laufbelegen und fünf Regressionstests | Lokaler Codex nach reproduziertem WinError 5 beim parallelen Lesen der Oberfläche | 230 Python-Tests und beide echten Browsertests lokal bestanden; unabhängige technische Gegenprüfung ohne Befund; menschliches Review steht aus |
-| 27.10.2026 | Abschluss PR #3, Repository-Prüfung, Fehlerkorrekturen an Speicherung/PDF/Bewertungen/Auswertung, Windows-Browser-CI sowie Review- und Sicherheitsdokumentation | ChatGPT/Codex mit parallelen Quellcodeprüfungen und unabhängiger technischer Gegenprüfung | Umfang siehe repository-audit-2026-10-27.md; tatsächlicher Teststand siehe validation.md; fachliche und menschliche Freigaben bleiben bei den Autoren |
+| 27.10.2026 | Abschluss PR #3, Repository-Prüfung, Fehlerkorrekturen an Speicherung/PDF/Bewertungen/Auswertung, Windows-Browser-CI sowie Review- und Sicherheitsdokumentation | ChatGPT/Codex mit parallelen Quellcodeprüfungen und unabhängiger technischer Gegenprüfung | [Umfang](archive/2026-10/repository-audit-2026-10-27.md) und [Teststand](validation.md). Fachliche und menschliche Freigaben bleiben bei den Autoren. |
 | 29.10.2026 | Gemeinsame VS-Code-Aufgaben, Trennung persönlicher Einstellungen und Korrektur der Windows-Aufrufe mit npm.cmd | Lokaler Codex mit paralleler Dokumentationsarbeit und unabhängiger technischer Gegenprüfung | 254 Python-, 22 React- und zwei echte Browsertests unter Windows bestanden; frische Projektkopie mit Leerzeichen im Pfad geprüft; Grenzen und Details siehe validation.md |
 | 29.10.2026 | Gegenprüfung PR #5 und Korrektur verschachtelter IDE-Ausnahmen; aktive Schutzregel für main; Actions-Kampagnen samt Belegsicherung; genaue gemeinsame Abnahmeanleitung mit leerem Protokoll | ChatGPT/Codex mit unabhängigen technischen Gegenprüfungen von Tasks, Workflows, Ruleset und fachlichem Durchlauf | Ausgeführte Mock-/PDF-/Archivprüfungen und Grenzen siehe validation.md; menschliche Abnahme und Einrichtung bei Jonah bleiben offen |
 
@@ -64,7 +68,7 @@ erreichbaren Datenflüsse und vorhandenen Grenzen. Die Pfadinjektionsmeldungen
 #1–#22 wurden mit jeweils konkreter False-positive-Begründung geschlossen;
 für #23 wurde die bereits wirksame Mindestversion TLS 1.2 in der HTTPS-Test-Fixture
 explizit gesetzt. Dessen Abschluss durch Merge und erneute Analyse steht noch aus.
-Die Einzelbelege und Grenzen stehen in [der Triage](codeql-triage-2026-11-01.md).
+Die Einzelbelege und Grenzen stehen in [der Triage](archive/2026-11/codeql-triage-2026-11-01.md).
 
 Eine zusätzliche Fehlerpfadprüfung fand eine unvollständige endgültige ZIP nach
 fehlgeschlagener Exportkopie. Codex korrigierte die Veröffentlichung verifizierter
@@ -87,7 +91,7 @@ Bewertungslogik und Originalbelege bleiben unverändert.
 
 ChatGPT/Codex bewertete mit mehreren getrennten Arbeits- und Prüfschritten alle
 230 Kennungen der abgerufenen Sonar-Inventur. Die
-[Einzelberichte](sonar-triage/README.md) unterscheiden 49 adressierte Hinweise,
+[Einzelberichte](archive/2026-11/sonar-triage/README.md) unterscheiden 49 adressierte Hinweise,
 26 kontextuelle Fehlalarme, zwei begründete Verwendungen und 153 verbleibende
 Wartbarkeitshinweise. Diese Bewertung ersetzt keine aktuelle Scanneranzeige;
 Sonar-Statusänderungen wurden nicht manuell vorgenommen.
@@ -207,10 +211,10 @@ und menschliche Bewertungen bleiben getrennte Aufgaben.
 
 Auf Sebastians Auftrag prüfte ChatGPT/Codex Oberfläche, Tests, Betrieb,
 Einrichtung, Dokumentation und Speicherarchitektur und erstellte die
-[Ausbauplanung](roadmap-2026-11.md). Mehrere Implementierungs- und
+[Ausbauplanung](archive/2026-11/roadmap-2026-11.md). Mehrere Implementierungs- und
 Prüfagenten bearbeiteten getrennte Sonar-Gruppen; jeweils unabhängige
 Gegenprüfungen untersuchten API, Versuchskern, Speicherschicht und Planung.
-Der [Änderungsnachweis](quality-improvements-2026-11-03.md) dokumentiert
+Der [Änderungsnachweis](archive/2026-11/quality-improvements-2026-11-03.md) dokumentiert
 Ausgangsinventar, begründete verbleibende Meldungen, Tests und Grenzen.
 
 Diese Beiträge sind KI-gestützte Implementierung und Prüfung, keine ungeprüft
@@ -234,3 +238,13 @@ Die Konfigurationsprüfung weist auch extrem große Ganzzahlen für Timeout
 und Temperatur als ungültige Eingaben ab. Die bisherigen Wertebereiche bleiben
 unverändert. Die Autoren müssen ihre eigenen Leistungen und wissenschaftlichen
 Entscheidungen getrennt dokumentieren.
+
+### Neuordnung der Dokumentation
+
+Codex hat den [Einstieg](README.md) nach Aufgaben gegliedert, frühere
+Einzelberichte und ihre Daten im [Berichtsarchiv](archive/README.md) zusammengeführt
+und die Verweise angepasst. Die lokalen Wiki-Quellen und die Hinweise zu den
+abgeschlossenen Vorversuchen wurden aktualisiert. Der neue
+[Dokumentationstest](../tests/test_documentation_links.py) prüft lokale
+Verweise und die Erreichbarkeit der archivierten Belege. Diese Änderungen
+betreffen weder die Versuchsbedingungen noch die Auswertung.

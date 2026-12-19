@@ -135,7 +135,7 @@ validierte Schwachstellen übernommen. Ein bestandener PR-Check bei reinen
 Issue-Vorlagen sagt lediglich etwas über dessen neue Änderungen aus. Die
 Altbefunde wurden am 1. November anhand Regel, Datei, erreichbarem Datenfluss und
 tatsächlicher Auswirkung gegen [SECURITY.md](../SECURITY.md) geprüft. Die
-[vollständige Einzelbewertung von 230 Kennungen](sonar-triage/README.md) trennt
+[vollständige Einzelbewertung von 230 Kennungen](archive/2026-11/sonar-triage/README.md) trennt
 Korrekturen, kontextuelle Fehlalarme, begründete Verwendungen und verbleibende
 Wartbarkeitshinweise. Diese Bestandsbewertung ist keine Behauptung, dass Sonars
 Gesamtbestand leer ist. Kein pauschales
@@ -161,10 +161,9 @@ und wieder entfernte, verschachtelte Assets bei laufendem Server.
 
 Sinnvolle nächste Schritte sind gezielte verhaltensbewahrende Refactorings der
 dokumentierten Wartbarkeitshinweise und die gemeinsame fachliche Abnahme von
-Fällen und Bewertungsrubrik. Erst vor echten Modellversuchen folgen Nachweis der
-äußeren Isolation und gesonderter API-Pilot. Für Studienbelege wurde die
-[Routine lokaler Archivdownloads](archives.md) gewählt; kostenlose Hosting-Dienste werden
-nicht durch Keep-alive-Pings künstlich wachgehalten.
+Fällen und Bewertungsrubrik. Für den nächsten Modellvergleich sind die
+[Vorprüfung](study-preflight.md) und die [Sicherung des gesamten Workspace](workspace-backup.md)
+maßgeblich.
 
 ## Offizielle Referenzen
 

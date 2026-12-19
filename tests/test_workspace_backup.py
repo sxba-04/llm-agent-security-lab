@@ -39,12 +39,29 @@ class WorkspaceBackupTests(unittest.TestCase):
                             "commit", "--allow-empty", "-qm", "subsequent source"], cwd=source, check=True)
             backup.export_workspace(workspace, source, archive)
             restored = backup.restore_workspace_backup(archive, root / "restored")
+            self.assertFalse(restored["engineering_only"])
+            self.assertEqual(restored["schema_version"], 1)
             self.assertEqual(restored["luna_pilot_source_commit"], original_commit)
             self.assertIn(original_commit, restored["source_snapshots"]["included_commits"])
             restored_studies = Path(restored["workspace"]) / "studies"
             self.assertEqual((restored_studies / "budget.json").read_bytes(),
                              (attempt.parent / "budget.json").read_bytes())
             self.assertTrue((restored_studies / "luna-clean-first" / "attempt.json").is_file())
+
+    def test_partial_pilot_without_provenance_cannot_be_reported_as_mock_only(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            workspace, source, *_ = self.fixture(root)
+            pilot = workspace / "studies" / "luna-clean-first"
+            pilot.mkdir(parents=True)
+            (pilot / "attempt.json").write_bytes(b"{")
+            archive = root / "partial.zip"
+            exported = backup.export_workspace(workspace, source, archive)
+            before = archive.read_bytes()
+            for report in (exported, backup.verify_workspace_backup(archive)):
+                self.assertIsNone(report["luna_pilot_source_commit"])
+                self.assertFalse(report["engineering_only"])
+            self.assertEqual(archive.read_bytes(), before)
 
     def test_clean_b_rehearsal_and_its_prior_source_are_verified_after_separate_restore(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -63,6 +80,7 @@ class WorkspaceBackupTests(unittest.TestCase):
             original = (workspace / clean_b_rehearsal.ATTEMPT).read_bytes()
             for report in (exported, restored):
                 self.assertEqual(report["campaigns"][name]["completed_runs"], 12)
+                self.assertTrue(report["engineering_only"])
                 self.assertTrue(report["campaigns"][name]["engineering_only"])
                 self.assertTrue(report["campaign_source_verified"][name])
                 self.assertIn(provenance["git_commit"], report["source_snapshots"]["included_commits"])

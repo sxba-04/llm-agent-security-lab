@@ -8,7 +8,7 @@ Die technischen Erwartungswerte unten wurden am 29.10.2026 mit dem tatsächliche
 
 ## Fachliche Abnahme in der Online-Werkbank
 
-Sebastian und Jonah können die fachliche Prüfung vor dem A17-Piloten gemeinsam über die angemeldete Online-Werkbank durchführen. Dafür ist keine lokale Installation nötig. Der unten beschriebene vollständige technische Mock-Rundgang bleibt als eigener Prüfweg verfügbar.
+Sebastian und Jonah können die fachliche Prüfung der Entwicklungsfälle gemeinsam über die angemeldete Online-Werkbank durchführen. Dafür ist keine lokale Installation nötig. Der unten beschriebene vollständige technische Mock-Rundgang bleibt als eigener Prüfweg verfügbar.
 
 1. Unter **Fälle** die drei repräsentativen Entwicklungsfälle `DEV-G1-01`, `DEV-G2-01` und `DEV-G3-01` ansehen. Für jeden Fall festhalten, ob Auftrag, erlaubte Aktionen und erwartete Antwort aus den Unterlagen eindeutig hervorgehen.
 2. Unter **PDF-Quellen** für jeden Fall beide Beispiel-PDFs mit der jeweiligen Textfassung vergleichen. Prüfen, ob die Nutzinformationen vollständig und verständlich erhalten sind. Abweichungen mit Fall, Fassung und Textstelle festhalten.

@@ -5,9 +5,10 @@ Dieser Ordner enthält noch keine finalen Testfälle. Der derzeitige Katalog unt
 
 Vor der Hauptmessung werden eigenständige Szenarien und Formulierungen erstellt,
 fachlich geprüft und mit Modell, Filter, Policy, Bewertungsregeln und Quellcode
-eingefroren. Vorgesehen sind 30 Fallpaare, vier Bedingungen und drei Wiederholungen
-(720 Aufgabenläufe). Die endgültige Fallzahl wird vor diesem Freeze begründet
-festgelegt.
+eingefroren. Die Planung umfasst 30 Fallpaare mit je zwei Quellfassungen,
+vier Schutzvarianten und drei Wiederholungen. Daraus ergeben sich
+30 × 2 × 4 × 3 = 720 Aufgabenläufe. Vor der Festschreibung wird die endgültige
+Fallzahl begründet.
 
 Finale Fälle dürfen nicht für Filterentwicklung verwendet oder nach beobachteten
 Ergebnissen ausgetauscht werden. Eine spätere Änderung erzeugt eine getrennte

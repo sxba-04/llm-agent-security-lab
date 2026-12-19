@@ -2,6 +2,7 @@
 
 - [Start](https://github.com/sxba-04/llm-agent-security-lab/wiki)
 - [Online-Werkbank](https://sxba-04.github.io/llm-agent-security-lab/)
+- [Studienstand](https://github.com/sxba-04/llm-agent-security-lab/blob/main/docs/studienstand.md)
 - [Dokumentation](https://github.com/sxba-04/llm-agent-security-lab/blob/main/docs/README.md)
 
 **Arbeiten im Labor**

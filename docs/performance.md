@@ -37,7 +37,7 @@ und 200.000 Artikelzeichen. Das ist kein allgemeiner Lastgenerator.
 ## Ausgeführte lokale Messung
 
 Am 6. November 2026, 09:30 Uhr MEZ, auf Linux x86-64 mit Python 3.12.14
-ausgeführt. Der [Rohbericht](performance/2026-11-06-local.json) enthält Parameter,
+ausgeführt. Der [Rohbericht](archive/2026-11/performance/2026-11-06-local.json) enthält Parameter,
 Quellhashes, Harness-Hash und den zu diesem Zeitpunkt **uncommitteten** Arbeitsstand
 auf Basis von `079babd70eb38152c188fc71a355b8a19420c937`. Die Werte belegen diesen
 Prüfstand und sind kein Benchmark des finalen Releases.

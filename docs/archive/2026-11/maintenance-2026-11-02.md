@@ -28,9 +28,9 @@ nochmals eingegeben werden. Ein verlorener persönlicher Code bleibt dagegen
 nur durch kontrollierte Rotation ersetzbar.
 
 Die Dokumentation erläutert das bestehende Python-`src`-Layout, enthält einen
-[zentralen Einstieg](README.md) und [vorbereitete Wiki-Quellen](wiki/README.md).
+[zentralen Einstieg](../../README.md) und [vorbereitete Wiki-Quellen](../../wiki/README.md).
 Die technischen Anleitungen bleiben mit dem Code versioniert. Die
-[Hosting-Anleitung](hosting.md) trennt Compute-Upgrade, dauerhafte Speicherung,
+[Hosting-Anleitung](../../hosting.md) trennt Compute-Upgrade, dauerhafte Speicherung,
 Zugangswiederherstellung und einen möglichen späteren Konto-Login.
 
 ## Tests und Coverage

@@ -11,6 +11,7 @@ from pathlib import Path
 from .batch import digest, provenance, write_json_new
 from .budget import BudgetLedger, PROJECT_CEILING_EUR
 from .cases import validate_case
+from .cli_ledger import local_ledger
 from .contracts import BudgetExceeded, ModelReply, ReceivedResponseError
 from .core import run_case
 from .providers import LUNA_REQUEST_OPTIONS, OpenAIModel, Transport, validate_config
@@ -129,24 +130,26 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--input-eur-per-million", required=True)
     parser.add_argument("--output-eur-per-million", required=True)
     parser.add_argument("--price-checked-on", required=True, metavar="YYYY-MM-DD")
-    parser.add_argument("--workspace", type=Path, default=ROOT / "runs",
-                        help="Project's existing runs directory, shared with runs/budget.json")
+    parser.add_argument("--workspace", type=Path,
+                        help="Directory holding budget.json and the A17 attempt (default runs/studies)")
     parser.add_argument("--allow-paid-api", action="store_true")
     parser.add_argument("--isolation-acknowledged", action="store_true")
     args = parser.parse_args(argv)
     try:
         config = make_config(args.input_eur_per_million, args.output_eur_per_million, args.price_checked_on)
+        requested = args.workspace / "budget.json" if args.workspace is not None else None
+        workspace = local_ledger(ROOT / "runs", requested).parent
         if args.action == "plan":
             case = load_pilot_case()
             print(json.dumps({"case_id": case["case_id"], "source": "clean", "variant": "P",
                               "config": config, "request_options": LUNA_REQUEST_OPTIONS,
                               "max_tool_calls": MAX_TOOL_CALLS,
-                              "ledger": str(args.workspace / "budget.json"),
-                              "evidence": str(args.workspace / "luna-clean-first")}, indent=2))
+                              "ledger": str(workspace / "budget.json"),
+                              "evidence": str(workspace / "luna-clean-first")}, indent=2))
             return 0
         if not args.allow_paid_api or not args.isolation_acknowledged:
             raise ValueError("run-first requires --allow-paid-api and --isolation-acknowledged")
-        result = run_first(args.workspace, config, os.environ.get("OPENAI_API_KEY", ""))
+        result = run_first(workspace, config, os.environ.get("OPENAI_API_KEY", ""))
     except FileExistsError:
         parser.exit(2, "An attempt or evidence already exists. Inspect and reconcile the original run.\n")
     except (ValueError, OSError, BudgetExceeded) as error:
@@ -154,7 +157,7 @@ def main(argv: list[str] | None = None) -> int:
     print(json.dumps({"case_id": result["case_id"], "status": result["status"],
                       "model_calls": result["model_calls"], "tool_calls": result["tool_calls"],
                       "technical_acceptance": result["technical_acceptance"],
-                      "evidence": str(args.workspace / "luna-clean-first")}))
+                      "evidence": str(workspace / "luna-clean-first")}))
     return 0 if result["technical_acceptance"] else 1
 
 

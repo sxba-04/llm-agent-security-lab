@@ -30,7 +30,7 @@ FastAPI/React, Python, JSON als Fallformat und PDF als vorbereiteter Artikelimpo
 
 Bewertungs- und Quelldateien werden nicht stillschweigend repariert oder überschrieben. Hashes sind Integritätsnachweise, keine Signaturen. Für atomare neue Dateien benötigt das Arbeitsverzeichnis Hardlink-Unterstützung (beispielsweise lokales NTFS); ungeeignete Dateisysteme führen zu einem Fehler statt einer unsicheren Ersatzoperation.
 
-PR #3 wurde nach erfolgreichen Codex-Code- und Security-Reviews auf `186ca6d` und bestandener CI als `9a0dfebc` gemergt. Copilot blieb wegen seines eigenen Kontingents nicht verfügbar; dafür liegt die ausdrückliche Ausnahme des Nutzers vor. Für den Folge-PR sind Ergebnisse am endgültigen Commit maßgeblich. Konkrete Testergebnisse stehen in [validation.md](validation.md), Review-Empfehlungen in [review-settings.md](review-settings.md).
+PR #3 wurde nach erfolgreichen Codex-Code- und Security-Reviews auf `186ca6d` und bestandener CI als `9a0dfebc` gemergt. Copilot blieb wegen seines eigenen Kontingents nicht verfügbar; dafür liegt die ausdrückliche Ausnahme des Nutzers vor. Für den Folge-PR sind Ergebnisse am endgültigen Commit maßgeblich. Konkrete Testergebnisse stehen in [validation.md](../../validation.md), Review-Empfehlungen in [review-settings.md](../../review-settings.md).
 
 ## Bewusst noch offene Arbeit
 

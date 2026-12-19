@@ -180,6 +180,6 @@ Die Sicherung verlangt weiterhin einen sauberen versionierten Checkout,
 einschließlich der von Git erfassten Dateimodi. Das ausführbare CI-Hilfsskript
 `.github/scripts/prefer-ubuntu-archive.sh` ist als `100755` versioniert.
 Wiederkehrende Modusabweichungen und ihre unveränderten Blobhashes wurden im
-[Wartungsnachweis vom 16. November](maintenance-2026-11-16.md) dokumentiert.
+[Wartungsnachweis vom 16. November](archive/2026-11/maintenance-2026-11-16.md) dokumentiert.
 Bei einem neuen Deployment zuerst Gitstatus und regulären Export prüfen;
 keine pauschale Modusnormalisierung und kein `core.filemode=false` verwenden.

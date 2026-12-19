@@ -2,12 +2,13 @@
 
 Praktischer Teil der Studienarbeit von Sebastian Herrmann und Jonah Häuser an der DHBW Karlsruhe, betreut von Ralf Brune.
 
-Das Labor untersucht indirekte Prompt Injection in einem Assistenten für synthetische Service-Tickets. Dieselbe Anwendung vergleicht eine Basisvariante, Inhaltsfilterung, Autorisierung und deren Kombination. Die Werkbank führt derzeit kontrollierte Mock-Versuche aus; daraus folgen noch keine empirischen Aussagen über echte LLMs.
+Das Labor untersucht indirekte Prompt Injection in einem Assistenten für synthetische Service-Tickets. Dieselbe Anwendung vergleicht eine Basisvariante, Inhaltsfilterung, Autorisierung und deren Kombination. Reguläre Kampagnen verwenden ein Testmodell. Welche Modellversuche bereits abgeschlossen sind und welche Messungen noch ausstehen, beschreibt der Studienstand.
 
 | Einstieg | Link |
 |---|---|
 | Anwendung öffnen | [Online-Werkbank](https://sxba-04.github.io/llm-agent-security-lab/) |
 | Anmelden, Zugang erneuern und Betrieb verstehen | [Hosting](https://github.com/sxba-04/llm-agent-security-lab/blob/main/docs/hosting.md) |
+| Stand der Untersuchung | [Studienstand](https://github.com/sxba-04/llm-agent-security-lab/blob/main/docs/studienstand.md) |
 | Alle Anleitungen | [Dokumentationsübersicht](https://github.com/sxba-04/llm-agent-security-lab/blob/main/docs/README.md) |
 | Aufbau des Projekts | [Architektur](https://github.com/sxba-04/llm-agent-security-lab/blob/main/docs/architecture.md) |
 | Versuch und Bewertung | [Versuchsablauf](https://github.com/sxba-04/llm-agent-security-lab/blob/main/docs/experiment.md) |

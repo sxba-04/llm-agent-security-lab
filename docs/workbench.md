@@ -1,6 +1,6 @@
 # Lokale Laboroberfläche
 
-Die Oberfläche verbindet FastAPI mit React und TypeScript. Diese Auswahl wurde vom Team am 23. Oktober 2026 ausdrücklich getroffen. Sie verwendet denselben Versuchskern und dieselbe Auswertung wie die CLI. Unter **Versuche** laufen alle Kampagnen mit dem Testmodell und benötigen keinen Modellschlüssel. Auf Render gibt es zusätzlich den [Luna-Piloten](api.md). Er kann nach gesonderter Freigabe genau einen festgelegten Entwicklungsfall über die Modell-API ausführen.
+Die Oberfläche verbindet FastAPI mit React und TypeScript. Diese Auswahl wurde vom Team am 23. Oktober 2026 ausdrücklich getroffen. Sie verwendet denselben Versuchskern und dieselbe Auswertung wie die CLI. Unter **Versuche** laufen alle Kampagnen mit dem Testmodell und benötigen keinen Modellschlüssel. Die beiden einmaligen [Modellversuche auf Render](api.md) sind abgeschlossen. Ihre Startbelege bleiben erhalten.
 
 ## Start unter Windows
 
@@ -55,7 +55,7 @@ Beschädigte PDF-Quellen werden einzeln mit einem Fehler angezeigt. Sie können 
 
 Die Startfunktion bindet ausschließlich an `127.0.0.1`, verwendet einen Prozess und keinen automatischen Code-Reload. Der Backenddienst prüft Host/Origin und verlangt für Änderungen ein Sitzungstoken. Pfade werden nicht vom Browser frei vorgegeben. Experimentelle Artikel und Modelltexte werden als Text dargestellt, nicht als ausführbares HTML.
 
-Die lokale HTTP-Schnittstelle führt Mock-Serien aus. Die gesonderte CLI-Modellanbindung erfordert eine ausdrückliche Freigabe. Auf Render können angemeldete Betreiber den [festen A17-Piloten](api.md) nach serverseitiger Freigabe einmal starten.
+Die lokale HTTP-Schnittstelle führt Mock-Serien aus. Die gesonderte CLI-Modellanbindung erfordert eine ausdrückliche Freigabe. Die [Vorprüfung](study-preflight.md) kann offline erfolgen.
 
 ## Entwicklung und Prüfungen
 
@@ -68,7 +68,7 @@ npm.cmd run build
 
 Das fertige Frontend wird vom selben FastAPI-Dienst ausgeliefert. So ist für den normalen Betrieb nur ein lokaler Prozess nötig. Sicherheitsentscheidungen und Messgrößen bleiben in Python; React stellt sie dar und sendet ausdrücklich ausgelöste Bedienaktionen.
 
-Der optionale Browser-Integrationstest startet den gebauten Dienst selbst und verwendet ausschließlich synthetische Testdaten unter `runs/browser-ci/`. Nach der Gesamtinstallation einmal **Labor: Browser installieren** ausführen, anschließend **Labor: Browsertests**. Nach einem Playwright-Update kann der Browserdownload erneut erforderlich sein. Die Testaufgabe baut das Frontend vor dem Start.
+Der optionale Browser-Integrationstest startet den gebauten Dienst selbst und verwendet ausschließlich synthetische Testdaten in einem [temporären Arbeitsverzeichnis](../frontend/e2e/server.py). Nach der Gesamtinstallation einmal **Labor: Browser installieren** ausführen, anschließend **Labor: Browsertests**. Nach einem Playwright-Update kann der Browserdownload erneut erforderlich sein. Die Testaufgabe baut das Frontend vor dem Start.
 
 Manuell, nach Installation der Pakete und ausgehend vom Repository-Verzeichnis:
 

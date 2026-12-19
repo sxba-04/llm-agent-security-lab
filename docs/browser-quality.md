@@ -22,9 +22,9 @@ geprüft. Diese Produkt-/Versionsmatrix bleibt gesondert nachzuweisen.
 
 Für diesen Umfang verwendet der Schutz ungespeicherter Eingaben
 `BeforeUnloadEvent.preventDefault()`. Der zusätzliche veraltete `returnValue`-
-Fallback entfällt. Dies ersetzt die historische Legacy-Begründung für S1874 in
-`quality-improvements-2026-11-03.md`, deren ursprünglicher Prüfstand erhalten
-bleibt. Grundlage sind die
+Fallback entfällt. Die frühere Begründung zu S1874 steht im
+[Prüfbericht vom 3. November](archive/2026-11/quality-improvements-2026-11-03.md).
+Grundlage der Änderung sind die
 [MDN-Ereignisdokumentation](https://developer.mozilla.org/en-US/docs/Web/API/Window/beforeunload_event)
 und der [HTML-Standard zur Navigation](https://html.spec.whatwg.org/multipage/browsing-the-web.html#fire-beforeunload).
 Ein Unload-Dialog benötigt vorherige Nutzerinteraktion und kann insbesondere bei
@@ -38,7 +38,7 @@ Die Navigation verwendet vor und nach dem Speichern denselben Browseraufruf;
 ein unerwarteter Dialog wird abgebrochen und verhindert den erwarteten Zielwechsel.
 Das physische Schließen eines gespeicherten Tabs wird nicht als geprüft behauptet:
 WebKit lieferte dafür in zwei CI-Ständen kein `close`-Ereignis; die Ursache bleibt
-offen (siehe [Wartungsnachweis](maintenance-2026-11-16.md)). Die beiden Tests
+offen (siehe [Wartungsnachweis](archive/2026-11/maintenance-2026-11-16.md)). Die beiden Tests
 aktivieren weder ein Modell noch einen bezahlten Versuch.
 Sie werden durch die vorhandene Smoke-Auswahl in Linux für Chromium, Firefox und
 WebKit und in Windows für Chromium erfasst. Die Versionsangabe des tatsächlich

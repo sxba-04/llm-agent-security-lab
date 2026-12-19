@@ -84,6 +84,43 @@ describe('explicit local experiment lifecycle', () => {
   });
 });
 
+describe('case catalog filters', () => {
+  const alternate = { ...fixture, case_id: 'other-case', goal: 'G2' };
+
+  async function openSelectedCase() {
+    const user = userEvent.setup();
+    const cases = [{ ...fixture, case_id: 'default-case', goal: 'G3' }, fixture, alternate];
+    vi.stubGlobal('fetch', transport(request => request.url === '/api/cases' ? { cases } : undefined));
+    window.location.hash = 'cases';
+    render(<App />);
+    await user.click(await screen.findByRole('button', { name: /test-case/ }));
+    await screen.findByRole('heading', { name: fixture.case_id });
+    return user;
+  }
+
+  it('preselects only the visible match when opening the campaign form', async () => {
+    const user = await openSelectedCase();
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Angriffsziel' }), alternate.goal);
+    await user.click(screen.getByRole('button', { name: 'Diesen Fall testen' }));
+    expect(await screen.findByRole('checkbox', { name: alternate.case_id })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: fixture.case_id })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'default-case' })).not.toBeChecked();
+    expect(calls.every(request => request.method === 'GET')).toBe(true);
+  });
+
+  it('offers no case action without results and restores the previous selection when cleared', async () => {
+    const user = await openSelectedCase();
+    const search = screen.getByRole('textbox', { name: 'Fall suchen' });
+    await user.type(search, 'no-match');
+    expect(screen.getByText('Kein Fall passt zu deinem Filter.')).toBeVisible();
+    expect(screen.queryByRole('heading', { name: fixture.case_id })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Diesen Fall testen' })).not.toBeInTheDocument();
+    await user.clear(search);
+    expect(screen.getByRole('heading', { name: fixture.case_id })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Diesen Fall testen' })).toBeEnabled();
+  });
+});
+
 describe('independent human review', () => {
   it('leaves every judgment blank, saves only its own slot and never requests the other slot', async () => {
     const user = userEvent.setup();

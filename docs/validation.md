@@ -1,5 +1,7 @@
 # Technischer Prüfstand
 
+Die Einträge beziehen sich auf die jeweils dokumentierte Version. Der [Abgleich vom 19. Dezember](#abgleich-vom-19-dezember-2026) behandelt die Wiederherstellung der Belege. Die nächsten Schritte stehen im [Studienstand](studienstand.md).
+
 Diese Prüfungen betreffen die Implementierung. Sie sind keine empirischen Ergebnisse über die Angreifbarkeit eines Sprachmodells.
 
 ## GitHub-Anmeldung: Live-Prüfung vom 3. November 2026
@@ -74,7 +76,7 @@ Die Änderung betrifft Entwicklungskomfort und Dokumentation. Versuchskern, Fall
 
 PR #3 wurde auf Commit `186ca6d` mit erfolgreichen Codex-Code- und Security-Reviews sowie bestandener GitHub-CI geprüft und als `9a0dfebc` gemergt. Copilot konnte wegen seines Kontingents erneut nicht prüfen; die ausdrücklich genehmigte Ausnahme ist im PR dokumentiert.
 
-Die anschließende [Repository-Prüfung](repository-audit-2026-10-27.md) und ihre bestätigten Fehlerkorrekturen wurden lokal unter Linux mit Python 3.12.14 und Node.js 24.19.0 geprüft:
+Die anschließende [Repository-Prüfung](archive/2026-10/repository-audit-2026-10-27.md) und ihre bestätigten Fehlerkorrekturen wurden lokal unter Linux mit Python 3.12.14 und Node.js 24.19.0 geprüft:
 
 - 254 Python-Tests erfolgreich; genau ein Test mit echtem Windows-Lesehandle wurde auf Linux übersprungen. Die portable Windows-Fehler-Injektion lief mit.
 - 22 React-Verhaltenstests, TypeScript-Prüfung und Produktionsbuild erfolgreich. Der Frontend-Lockfile wurde mit einem sauberen `npm ci` installiert; Node 24 ab 24.15.0 ist jetzt ausdrücklich erforderlich.

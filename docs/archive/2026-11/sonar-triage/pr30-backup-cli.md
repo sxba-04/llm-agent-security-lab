@@ -13,9 +13,9 @@ Es wurden keine Sonar-Zustände durch diese Prüfung verändert.
 
 ## Geprüfte Vertrauensgrenze
 
-Die verbindlichen [Sicherheitsinvarianten](../../SECURITY.md) 1, 3, 5 und 8
+Die verbindlichen [Sicherheitsinvarianten](../../../../SECURITY.md) 1, 3, 5 und 8
 verlangen beschränkte Modelltools, verwaltete Webpfade und sichere
-Archivverarbeitung. Das [Bedrohungsmodell](../threat-model.md) grenzt den
+Archivverarbeitung. Das [Bedrohungsmodell](../../../threat-model.md) grenzt den
 Modellvorschlag vom ausdrücklich gestarteten Betreiber-CLI-Aufruf ab. Eine
 zusätzliche scoped `SECURITY.md` existiert im geprüften Quellbaum nicht.
 

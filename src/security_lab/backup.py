@@ -94,16 +94,15 @@ def _check_worker_ownership(workspace: Path) -> None:
             raise ValueError("Worker ownership refers to missing campaign evidence")
 
 
-def _pilot_source_commit(workspace: Path) -> str | None:
+def _pilot_source_commit(directory: Path) -> str | None:
     """Preserve the consumed attempt and its code revision in a full snapshot."""
-    directory = reject_symlinks(workspace / "studies" / "luna-clean-first", workspace)
     if not directory.exists():
         return None
     # The archive stores files. Restoring an empty attempt directory as absent
     # would silently re-enable a consumed attempt.
     if not directory.is_dir() or not any(path.is_file() for path in directory.iterdir()):
         raise ValueError("Empty or invalid Luna attempt cannot be preserved by a file-based backup")
-    attempt = reject_symlinks(directory / "attempt.json", workspace)
+    attempt = reject_symlinks(directory / "attempt.json", directory)
     if not attempt.is_file() or attempt.stat().st_size > 1024 * 1024:
         return None
     try:
@@ -186,17 +185,20 @@ def _check_workspace(workspace: Path) -> dict[str, Any]:
     root_reviews = _check_root_reviews(workspace)
     rehearsal = _clean_b_rehearsal_evidence(workspace, CLEAN_B_REHEARSAL.as_posix() in campaigns)
     paid = verify_paid_attempt(workspace)
+    pilot = reject_symlinks(workspace / "studies/luna-clean-first", workspace)
     marker_only = (rehearsal is not None and not rehearsal["campaign_present"]
                    or paid is not None and paid["state"] == "interrupted")
     return {"campaigns": campaigns, "documents": documents, "verified_root_reviews": root_reviews,
             **({"clean_b_rehearsal": rehearsal} if rehearsal is not None else {}),
             **({"clean_b_paid_attempt": paid} if paid is not None else {}),
-            "luna_pilot_source_commit": _pilot_source_commit(workspace),
+            "luna_pilot_source_commit": _pilot_source_commit(pilot),
             "supplementary_operations": _operational_evidence(workspace),
             "evidence_complete": not marker_only and all(value["evidence_complete"] for value in campaigns.values()),
             "campaigns_complete": not marker_only and all(value["campaign_state"] == "completed" and value["completed_runs"] == value["planned_runs"]
                                       for value in campaigns.values()),
-            "engineering_only": paid is None and all(value["engineering_only"] for value in campaigns.values())}
+            # Even a partial pilot without a recorded commit consumes a non-mock start.
+            "engineering_only": paid is None and not pilot.exists()
+            and all(value["engineering_only"] for value in campaigns.values())}
 
 
 def _operational_directories(workspace: Path) -> list[Path]:
