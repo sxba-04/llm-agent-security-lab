@@ -76,6 +76,8 @@ class ProviderTests(unittest.TestCase):
         template = json.loads((Path(__file__).parents[1] / 'configs/api.example.json').read_text())
         self.assertFalse(validate_config(template)['enabled'])
         for fields in ({'model': '\ud800'}, {'temperature': float('nan')},
+                       {'timeout_seconds': 10**320}, {'temperature': -(10**320)},
+                       {'timeout_seconds': float('nan')}, {'temperature': float('inf')},
                        {'timeout_seconds': float('inf')}, {'input_eur_per_million': 'NaN'},
                        {'enabled': 1}, {'max_requests': True}):
             with self.subTest(fields=fields), self.assertRaises(ValueError):

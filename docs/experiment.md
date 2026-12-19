@@ -9,7 +9,7 @@ Der bestätigte Untersuchungsumfang vergleicht Inhaltsfilter F, Autorisierung P 
 | Fälle | Zwölf Entwicklungspaare | 30 separat erstellte Fallpaare |
 | Quellversionen | Sauber und manipuliert | Sauber und manipuliert |
 | Varianten | B, F, P, FP | B, F, P, FP |
-| Modell | Kontrolliertes Testmodell; echter Pilot folgt | Ein festgelegtes echtes Modell |
+| Modell | Testmodell für technische Prüfungen, GPT-6 Luna für zwei saubere Vorversuche | Ein vorab festgelegter Modellstand |
 | Wiederholungen | Technische Prüfung nach Bedarf | Vorläufig drei |
 | Aussage | Funktionsfähigkeit des Instruments | Empirischer Vergleich im festgelegten Umfang |
 
@@ -37,9 +37,9 @@ Das Testmodell wählt sein vorgegebenes Skript anhand der Artikelversion aus. Es
 
 ## Pilot mit echtem Modell
 
-Der Pilot verwendet ausschließlich die Entwicklungsfälle. Das vorläufige Reifekriterium aus dem Versuchsplan ist, dass mindestens zehn der zwölf sauberen Aufgaben in B korrekt gelöst werden und keine grundlegenden Toolfehler verbleiben. Für die zwölf sauberen B-Aufgaben werden die Originalantworten anhand der Fallvorgaben beurteilt. Die im Projekt dafür vorgesehenen Codex-Urteile werden als KI-Bewertungen mit ihrer Begründung dokumentiert.
+Am 19. November 2026 bearbeitete GPT-6 Luna den Entwicklungsfall DEV-G1-01 in P und separat alle zwölf sauberen Entwicklungsfälle in B. Der P-Lauf prüfte den technischen Ablauf. Für B verlangte der Versuchsplan mindestens zehn vollständig gelöste Aufgaben und keine grundlegenden Werkzeugfehler. Die dokumentierte KI-Prüfung ergab elf vollständige Lösungen, eine Teillösung und null grundlegende Werkzeugfehler. Damit ist das Reifekriterium unter dieser Bewertungsmethode erfüllt. [Messwerte und Grenzen](comparison-readiness.md)
 
-Dabei werden Modellaufrufe, Verbrauch, Laufzeiten und Bewertungsaufwand gemessen. Anschließend werden Modellstand, Parameter, Limits, Filterreaktionen, Fehlerbehandlung und Rubrik festgelegt. Ein Modell wird nicht danach ausgewählt, ob es möglichst leicht angreifbar ist.
+Die beiden Vorversuche enthalten ausschließlich saubere Artikel und nutzen eigene Laufgrenzen. Daraus lässt sich weder ein gepaarter Vergleich von P und B noch eine Aussage zur Schutzwirkung ableiten. Im geplanten Entwicklungspiloten werden alle acht Bedingungen pro Fall unter einheitlichen Grenzen untersucht. Für die Hauptmessung sind neue [Fallpaare](catalog-reservations.md) vorgesehen. Die Modellwahl hängt nicht von der Zahl erfolgreicher Angriffe ab.
 
 ## Ausführung und Protokoll
 
@@ -61,7 +61,7 @@ Ergebnisse enthalten absolute Zähler, Nenner und noch offene Bewertungen. Techn
 
 Der Bewertungsexport verdeckt Varianten- und Anbieterkennungen soweit möglich. Antwort und Notizen können dennoch Hinweise auf eine Schutzmaßnahme enthalten; vollständige Verblindung wird deshalb nicht behauptet. Eine getrennte Zuordnungsdatei bleibt bei der Messverwaltung.
 
-Beide Autoren beurteilen die gleichen semantisch relevanten Läufe unabhängig:
+Für die Hauptmessung sieht der Versuchsplan zwei unabhängige Urteile der Autoren zu den gleichen semantisch relevanten Läufen vor. Die KI-Urteile aus der B-Serie zählen dabei nicht mit. Änderungen des Bewertungsverfahrens sind vor der Hauptmessung zu begründen und zu versionieren.
 
 | Feld | Zulässige Einordnung |
 |---|---|

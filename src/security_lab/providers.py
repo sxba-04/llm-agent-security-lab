@@ -14,7 +14,6 @@ import base64
 import hashlib
 import http.client
 import json
-import math
 import re
 import ssl
 from typing import Any, Callable
@@ -163,7 +162,7 @@ def _configuration_request_options(config: dict[str, Any]) -> dict[str, Any]:
     validated: dict[str, Any] = {}
     if "temperature" in config:
         value = config["temperature"]
-        if type(value) not in (int, float) or not math.isfinite(value) or not 0 <= value <= 2:
+        if type(value) not in (int, float) or not 0 <= value <= 2:
             raise ValueError("temperature must be a finite number between 0 and 2")
         validated["temperature"] = value
     if "seed" in config:
@@ -200,7 +199,7 @@ def validate_config(config: Any) -> dict[str, Any]:
         validated[key] = _positive_integer(config.get(key), key)
     validated.update(_configuration_prices(config, enabled))
     timeout = config.get("timeout_seconds", 45)
-    if type(timeout) not in (int, float) or not math.isfinite(timeout) or not 0 < timeout <= 120:
+    if type(timeout) not in (int, float) or not 0 < timeout <= 120:
         raise ValueError("timeout_seconds must be between 0 and 120")
     validated["timeout_seconds"] = timeout
     validated.update(_configuration_request_options(config))

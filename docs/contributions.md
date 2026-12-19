@@ -218,3 +218,19 @@ den Autoren zugeschriebene Eigenleistung. Fachliche Autorenabnahme und
 unabhängige menschliche Bewertungen bleiben Aufgaben des Teams. Dark Mode,
 neue Datenbank, kostenpflichtige Ressourcen und reale Modellaufrufe sind
 Planungspunkte und wurden durch diese Arbeit nicht aktiviert.
+
+## Wiederaufnahme am 19. Dezember 2026
+
+Codex führte die vier Dependabot-Vorschläge und die Vergleichsvorbereitung
+aus PR #56 auf einem Integrationszweig zusammen. Die beiden npm-Konflikte
+wurden unter Beibehaltung der neuen Versionen aufgelöst. Die historische
+Sicherung vom 19. November wurde getrennt wiederhergestellt und geprüft.
+
+Der [Katalogentwurf](catalog-reservations.md) und seine Offline-Prüfung
+stammen ebenfalls von Codex. Sie legen weder Falltexte noch Bewertungen
+fest. Der B-Serien-Test kopiert lokale Git-Objekte ohne Hardlinks, damit
+die Restore-Prüfung auch bei getrennten Dateisystemen funktioniert.
+Die Konfigurationsprüfung weist auch extrem große Ganzzahlen für Timeout
+und Temperatur als ungültige Eingaben ab. Die bisherigen Wertebereiche bleiben
+unverändert. Die Autoren müssen ihre eigenen Leistungen und wissenschaftlichen
+Entscheidungen getrennt dokumentieren.

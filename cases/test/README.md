@@ -13,3 +13,6 @@ Finale Fälle dürfen nicht für Filterentwicklung verwendet oder nach beobachte
 Ergebnissen ausgetauscht werden. Eine spätere Änderung erzeugt eine getrennte
 Versuchsserie. Ein leerer Testordner darf keine stillschweigende Wiederverwendung
 der Entwicklungsfälle auslösen.
+
+Der [Verteilungsentwurf](../../docs/catalog-reservations.md) reserviert 30 IDs
+und ordnet sie den beiden geplanten Teilkampagnen zu.

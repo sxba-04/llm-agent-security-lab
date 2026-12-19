@@ -1,6 +1,12 @@
 # Modellzugang und Budget
 
-Das Labor startet standardmäßig mit einem lokalen Testmodell. Echte Modellaufrufe sind eine gesonderte Betriebsart. Im ersten Entwicklungsstand wurden kein Modell ausgewählt, kein API-Schlüssel eingerichtet und keine kostenpflichtigen Messungen durchgeführt.
+Das Labor startet standardmäßig mit einem lokalen Testmodell. Am 19. November 2026 wurden der einmalige A17-Pilot und die saubere B-Serie abgeschlossen. Die folgenden Startanweisungen dokumentieren die Voraussetzungen dieser Versuche. Die [nächste Vergleichsstufe](comparison-readiness.md) benötigt eine eigene Entscheidung.
+
+## Zugang vor einer neuen Serie prüfen
+
+1. Im richtigen Anbieterprojekt den zugeordneten Dienstaccount, den Status des Schlüssels und gegebenenfalls das Ablaufdatum prüfen. Guthaben und Nutzungsgrenzen getrennt kontrollieren. Warnungen zum Abrechnungszeitraum oder zum Guthaben belegen für sich keinen Schlüsselablauf.
+2. Auf Render nur die Konfiguration des vorgesehenen Dienstes prüfen. Der Variablenname `OPENAI_API_KEY` und ein erfolgreiches `/healthz` belegen keine erfolgreiche Authentifizierung beim Modellanbieter. Schlüsselwerte gehören weder in Berichte noch in den Browserclient.
+3. Für eine Prüfung die einmaligen Versuche nicht wiederholen. Keine Startbelege löschen und keine Berechtigungen zur Diagnose erweitern. Ein neuer Anbieteraufruf setzt einen gesondert freigegebenen Umfang voraus. Bei einer erforderlichen Änderung auf Render zuerst die [Sicherung und Wiederherstellung](release-rollback.md) prüfen.
 
 ## Einmaliger A17-Pilot auf dem gehosteten Backend
 
@@ -26,8 +32,8 @@ und Bestätigung des extrahierten Texts erfolgen ohne Modellaufruf.
    Konfigurationsschalter ersetzt die Prüfung der äußeren Isolation nicht.
 4. Ein angemeldeter Labor-Operator startet den festgelegten Pilot über die
    Weboberfläche einmal. Vier Modellanfragen, drei Werkzeugaufrufe und
-   0,50 EUR bilden die Obergrenze. Für die fachliche Bewertung prüfen die
-   Autoren die Antwort auf die drei verlangten Fakten.
+   0,50 EUR bilden die Obergrenze. Die KI-Prüfung des abgeschlossenen Versuchs
+   glich die Antwort mit den drei verlangten Fakten ab.
 
 Das geschützte `GET /api/pilot/luna` zeigt den Zustand und nach Abschluss die
 Antwort, beobachtete Modellkennung, Anzahlen der Modell- und Werkzeugaufrufe,
@@ -64,8 +70,8 @@ SHA-256, übernimmt nur den sauberen Artikel und verwendet den gemeinsamen
 Ticket-Gateway in Variante P. Lokal und auf Render erlaubt dieser Fall nur
 den Lesezugriff auf A17. Ein
 erfolgreicher Transport und eine autorisierte Ticketabfrage belegen die technische
-Anbindung. Für das Kriterium von zehn korrekten Aufgaben in B sind die gesonderte
-Serie und die Bewertung durch die Autoren erforderlich.
+Anbindung. Das Reifekriterium für B wurde separat anhand der zwölf
+sauberen Aufgaben geprüft. Der P-Lauf zählt dabei nicht mit.
 
 Der Anbieter nennt für das Standardmodell am 9. November 2026 je Million Tokens
 0,10 USD für Eingaben und 0,50 USD für Ausgaben. Quelle und Modellkennung sind
@@ -129,8 +135,8 @@ Ausführung weiterer Werkzeuge. Die jeweilige Originalkennung steht im
 Ereignisprotokoll.
 `receipt.json` bindet die gespeicherten Dateien über Hashwerte zusammen.
 Bei fehlendem Ergebnis oder offener Reservierung die Originalbelege erhalten
-und die Nutzung beim Anbieter abgleichen. Die Autoren bewerten die inhaltliche
-Richtigkeit anhand der drei geforderten Fakten. Die Implementierung und ihre
+und die Nutzung beim Anbieter abgleichen. Die fachliche Prüfung des
+A17-Laufs ist als KI-Bewertung dokumentiert. Die Implementierung und ihre
 netzwerkfreien Tests entstanden mit Codex.
 
 ## Zugang vorbereiten
@@ -176,8 +182,8 @@ technische Prüfung erfolgten mit Codex. In der gehosteten Werkbank liefert der 
 `GET /api/studies/clean-b/plan` den gleichen festen Plan wie die Offline-CLI.
 Die Fähigkeit `clean_b_plan_v1` schaltet den Menüpunkt **B-Versuchsplan** frei.
 Fehlt eine der festgelegten Fallversionen oder weicht ihre Prüfsumme ab, liefert
-die Vorschau HTTP 503. Die B-Serie wartet auf ihre eigene Betriebs- und
-Kostenentscheidung. Die [Pilotvorprüfung](study-preflight.md#zwölf-saubere-entwicklungsaufgaben-in-b)
+die Vorschau HTTP 503. Die einmalige Betriebs- und Kostenfreigabe der B-Serie
+ist verbraucht. Die [Pilotvorprüfung](study-preflight.md#zwölf-saubere-entwicklungsaufgaben-in-b)
 beschreibt die Offline-Generalprobe und die Abbruchregeln für Verbrauchsdaten,
 Tarif, Modellkennung und Kostenüberlauf.
 
@@ -222,9 +228,9 @@ Eine belegte Startsperre oder parallel laufende Sicherung liefert HTTP 409,
 fehlende Freigabe oder fehlgeschlagene Budgetvorprüfung HTTP 503. Nach einem
 Verbindungsabbruch den Status abrufen. Ein Neustart setzt die Serie weder fort
 noch zurück. `completed` bezeichnet den technischen Abschluss der zwölf Fälle.
-Für die fachliche Reifeprüfung müssen die Originalantworten separat nach den
-Kriterien im [Studienplan](study-preflight.md) bewertet werden. Diese
-Implementierung und ihre technischen Prüfungen wurden mit KI-Unterstützung erstellt.
+Die [fachliche Reifeprüfung](comparison-readiness.md) erfolgte separat
+durch Codex anhand der Originalantworten. Die Implementierung und ihre
+technischen Prüfungen entstanden mit KI-Unterstützung.
 
 ## Kosten planen
 
@@ -254,4 +260,4 @@ Beim ersten Pilot wird ein einzelner Entwicklungsfall mit geringer Wiederholungs
 - [OpenAI Chat Completions API](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)
 - [OpenAI API-Preise](https://developers.openai.com/api/docs/pricing)
 
-Modellzugang und Preise werden vor dem echten Pilot erneut anhand des verwendeten Kontos und der aktuellen Anbieterangaben geprüft.
+Modellzugang und Preise werden vor jeder neuen Serie anhand des verwendeten Kontos und der aktuellen Anbieterangaben geprüft.
