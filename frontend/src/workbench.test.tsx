@@ -368,7 +368,7 @@ describe('live comparison lifecycle', () => {
       recordedRuns = 1;
       await act(async () => { await vi.advanceTimersByTimeAsync(2500); });
       expect(summaryCalls()).toBe(2);
-      expect(screen.getByText('1 protokollierte Läufe')).toBeInTheDocument();
+      expect(screen.getByText('1 protokollierter Lauf')).toBeInTheDocument();
 
       recordedRuns = 2;
       await act(async () => { view.rerender(<ComparePage selected={campaign.campaign_id} campaigns={[{ ...campaign, state: 'completed', completed_runs: 2 }]} />); });

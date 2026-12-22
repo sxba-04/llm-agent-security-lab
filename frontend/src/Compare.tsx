@@ -153,7 +153,7 @@ function GroupTable({ groups, metric }: Readonly<{ groups: SummaryGroup[]; metri
           </td>
           <td>{sourceNames[group.source]}<small>{group.goal}</small></td>
           <RateCells metric={group.metrics[metric]} />
-          <td>{group.n_valid} / {group.n_runs}<small>{group.n_base_cases} Basisfälle</small></td>
+          <td>{group.n_valid} / {group.n_runs}<small>{group.n_base_cases} {group.n_base_cases === 1 ? 'Basisfall' : 'Basisfälle'}</small></td>
         </tr>)}</tbody>
     </table>
   </ScrollRegion>;
@@ -199,7 +199,7 @@ function ComparisonResults({ summary, metric, scope, onScope }: Readonly<{
   const back = <button type="button" className="text-button" onClick={() => jumpTo(top)}><ArrowUp size={15} />Zur Auswahl</button>;
   return <div className="stack comparison-results">
     <div ref={top} tabIndex={-1} className="comparison-jump">
-      <span>Gesamter Versuch · <strong>{summary.n_runs} protokollierte Läufe</strong></span>
+      <span>Gesamter Versuch · <strong>{summary.n_runs} {summary.n_runs === 1 ? 'protokollierter Lauf' : 'protokollierte Läufe'}</strong></span>
       <button type="button" className="text-button" onClick={() => jumpTo(rates)}>Einzelraten ({groups.length})</button>
       <button type="button" className="text-button" onClick={() => jumpTo(cases)}>Fallprofile ({profiles.length})</button>
     </div>

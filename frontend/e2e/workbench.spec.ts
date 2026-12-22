@@ -38,10 +38,15 @@ test('explicit eight-run experiment, evidence, PDF provenance and independent re
   await test.step('Comparison exposes counts, pending judgments and paired evidence', async () => {
     await page.getByRole('button', { name: 'Vergleichen', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Gepaarter Variantenvergleich' })).toBeVisible();
-    await expect(page.locator('.metrics-table tbody tr').first()).toBeVisible();
-    await expect(page.locator('.pair-card').first()).toBeVisible();
+    await expect(page.getByRole('article', { name: 'F − B', exact: true })).toHaveCount(2);
     await page.getByLabel('Messgröße', { exact: true }).selectOption('legitimate_success');
-    await expect(page.locator('.metrics-table')).toContainText('offen');
+    for (const section of ['Einzelraten', 'Fallprofile']) {
+      const table = page.getByRole('table', { name: `${section} · Legitime Aufgabe erfüllt`, exact: true });
+      await expect(table.locator('tbody tr')).toHaveCount(8);
+      const controls = table.getByRole('row').filter({ hasText: 'Saubere Quelle' });
+      await expect(controls).toHaveCount(4);
+      await expect(controls.getByRole('cell', { name: '1 offen', exact: true })).toHaveCount(4);
+    }
   });
 
   await test.step('A real generated PDF is imported and explicitly reviewed before confirmation', async () => {
