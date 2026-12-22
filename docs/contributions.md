@@ -2,6 +2,16 @@
 
 Für die aktuelle Planung siehe [Studienstand](studienstand.md). Frühe Einträge beschreiben den jeweiligen Bearbeitungszeitpunkt.
 
+## 22. Dezember 2026
+
+Codex überarbeitete die Versuchsplanung, die Ansicht gepaarter Raten und die
+Prüfung der gespeicherten Ausgaben. Für aufgeteilte Kampagnen kam ein
+[gemeinsamer Bericht](study-preflight.md) hinzu. Weitere KI-Prüfungen verglichen
+die Berechnung mit separat gezählten Rohdaten und untersuchten Bedienfehler.
+Die technischen Proben verwenden synthetische Entwicklungsdaten. Die
+überarbeiteten Entwürfe der 30 Kontrollaufgaben bleiben vom Entwicklungskatalog
+getrennt. Es wurden keine menschlichen Bewertungen ergänzt.
+
 ## Umsetzung des Ausbauplans am 6. November 2026
 
 Am 6. November 2026 beauftragte Sebastian die Umsetzung der November-Roadmap.

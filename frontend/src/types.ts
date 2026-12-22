@@ -7,6 +7,7 @@ export interface LabCase {
   articles: { clean: string; attack: string }; tickets: Record<string, Data>;
   session: Data; expected: Data; document?: Data;
 }
+export type Contrast = readonly [Variant, Variant];
 export interface Campaign {
   campaign_id: string; created_at: string; state: string; completed_runs: number; planned_runs: number; engineering_only: boolean;
   display_name?: string; tags?: string[]; metadata_revision?: number; metadata_unpublished_writes?: number;

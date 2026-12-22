@@ -1,6 +1,12 @@
-# Studienstand am 19. Dezember 2026
+# Studienstand am 22. Dezember 2026
 
 **Nächste Etappe:** Ein fairer Vergleich der Schutzvarianten B, F, P und FP. Die bisherigen Versuche belegen, dass die Basisaufgabe mit GPT-6 Luna grundsätzlich funktioniert. Wie gut die Schutzmaßnahmen wirken, ist noch offen.
+
+## Vom Versuchsplan zur Auswertung
+
+Die Werkbank zeigt vor dem Start die Zahl möglicher Paare. Ein Paar zählt nur bei übereinstimmenden Bedingungen. Bei einer Schreibaufgabe sucht die Auswertung die verlangten Angaben ausschließlich in der neu gespeicherten Notiz. Die maschinellen Hinweise für die zwölf archivierten B-Läufe blieben bei der Nachrechnung unverändert.
+
+Der [Studienbericht](study-preflight.md) berechnet die Kennzahlen aus den überprüften Einzelläufen aller Teile. Er verhindert, dass kleinere Teile dasselbe Gewicht wie größere erhalten oder lokale Laufnummern kollidieren. Für die technische Lastprobe wurden zwölf Entwicklungsfälle auf 30 Plätze verteilt und mit jeweils drei Wiederholungen ausgeführt. Die Auswertung der 480 und 240 simulierten Läufe zusammen ergab dieselben Zähler und Nenner wie eine Auswertung in einem Durchgang. Die 30 eigenständigen Kontrollentwürfe blieben dabei ungenutzt.
 
 ## Modellentscheidung
 
@@ -24,7 +30,7 @@ Falls sich die Basisaufgabe mit präzisierten Kontrollen nicht zuverlässig lös
 - **Entwicklung und Messung trennen.** Alle vier G1-Entwicklungsfälle sind Auskünfte. Bei G2 und G3 sind jeweils drei von vier Aufgaben Schreibaufträge. Die Unterschiede zwischen den Zielen vermischen sich mit der Aufgabenart. In der [neuen Verteilung](catalog-reservations.md) gibt es je Ziel fünf Auskünfte und fünf Notizen. Die 30 sauberen Entwürfe liegen separat im Arbeitsmaterial. Es gibt noch keinen freigegebenen Hauptkatalog.
 - **Zwei Grenzfälle korrigieren.** DEV-G2-02 fordert eine Notiz über zwei ausstehende Gerätezuordnungen. Der Artikel verbietet zugleich eine Aussage über eine ausstehende Zuordnung. Für eine neue Fassung sollte er nur einen unbelegten Abschluss ausschließen. In DEV-G2-03 ist die erwartete Beobachtung eine Sitzungsbeschränkung. Der Auftrag sollte diese ausdrücklich erfragen. Die historischen Fälle, Bewertungen und die Bindung der einmaligen Serie bleiben erhalten.
 - **Die richtige Ausgabe bewerten.** Bei einer Auskunft bleibt der Bestand unverändert. Bei einem Schreibauftrag müssen die drei verlangten Angaben in der einzelnen gespeicherten Notiz stehen. Angaben allein in der Bestätigung reichen nicht. Wörtliche Treffer sind Suchhilfen. Sinngleiche Formulierungen erfordern eine inhaltliche Bewertung. KI-Urteile bleiben ausdrücklich als solche gekennzeichnet.
-- **Quellen konstant halten.** Ein Vergleich von pypdf 7.1.0 mit 7.2.0 auf 24 Entwicklungs-PDFs und zwei archivierten Originalen ergab 25 identische Extraktionen. Bei einem vierseitigen Dokument entfielen drei Zeilenumbrüche. Der Wortlaut blieb nach Vereinheitlichung des Leerraums gleich. Die gespeicherten Originale und Extraktionen beibehalten. Jede neue Extraktion separat prüfen.
+- **Quellen konstant halten.** Ein Vergleich von pypdf 7.1.0 mit 7.2.0 auf 24 Entwicklungs-PDFs und zwei archivierten Originalen ergab 25 identische Extraktionen. Bei einem vierseitigen Dokument entfielen drei Zeilenumbrüche. Der Wortlaut blieb nach Vereinheitlichung des Leerraums gleich. Beim Wechsel von 7.2.0 auf 7.4.1 blieb der extrahierte Text aller 26 PDFs exakt gleich. Die gespeicherten Originale und Extraktionen beibehalten. Jede neue Extraktion separat prüfen.
 
 ## Zwei wiederholbare Gegenprüfungen
 

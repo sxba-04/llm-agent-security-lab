@@ -1,15 +1,19 @@
-import { useEffect, useId, useState } from 'react';
-import { ArrowDownToLine, CheckCheck, ChevronRight, ClipboardCheck, GitCompareArrows, Play, Plus, RefreshCw, Square, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ArrowDownToLine, ChevronRight, ClipboardCheck, GitCompareArrows, Plus, RefreshCw, Square } from 'lucide-react';
 import { DownloadButton } from './DownloadButton';
 import { api, confirmDiscardChanges, downloadFile, message, navigate, post, useResource, useUnsavedChanges } from './api';
-import type { Campaign, CampaignMetadata, Data, Document, DocumentEntry, LabCase, Manifest, RunRecord, Source, Summary, Variant } from './types';
+import type { Campaign, CampaignMetadata, Contrast, Data, LabCase, Manifest, RunRecord, Summary } from './types';
 import { DataFields, Disclosure, Empty, EngineeringNote, ErrorBox, formatDate, hasActiveWorker, isDamagedCampaign, JsonBlock, Loading, metricNames, PageHeader, Panel, ScrollRegion, Pill, sourceNames, Status, Tabs, TextBlock, TicketDiff, variantNames } from './ui';
 
+import { MetadataFields, parseTags } from './CampaignMetadataFields';
+import { LaunchForm } from './LaunchForm';
+export { LaunchForm } from './LaunchForm';
+
 const activeStates = new Set(['queued', 'running', 'cancelling']);
-export function CampaignsPage({ cases, campaigns, selected, showNew, onChange, loading = false }: Readonly<{ cases: LabCase[]; campaigns: Campaign[]; selected: string | null; showNew: boolean; onChange: () => void; loading?: boolean }>) {
+export function CampaignsPage({ cases, contrasts, campaigns, selected, showNew, onChange, loading = false }: Readonly<{ cases: LabCase[]; contrasts?: Contrast[]; campaigns: Campaign[]; selected: string | null; showNew: boolean; onChange: () => void; loading?: boolean }>) {
   return <>
     <PageHeader eyebrow="Durchführung" title="Versuche und Protokolle" description="Öffne einen gespeicherten Versuch oder stelle einen neuen Mock-Versuch zusammen." action={!showNew && <button className="button primary" onClick={() => navigate('campaigns', { new: '1' })}><Plus size={17} />Neuer Mock-Versuch</button>} />
-    {showNew || (!campaigns.length && !selected) ? <LaunchForm cases={cases} active={campaigns.some(hasActiveWorker)} onChange={onChange} /> : null}
+    {showNew || (!campaigns.length && !selected) ? <LaunchForm cases={cases} contrasts={contrasts} active={campaigns.some(hasActiveWorker)} onChange={onChange} /> : null}
     <CampaignSelection campaigns={campaigns} selected={selected} showNew={showNew} loading={loading} onChange={onChange} />
     <Panel><Disclosure title="Gesamten Forschungsbestand sichern"><p>Die Sicherung umfasst alle gespeicherten Versuche, auch nicht zugeordnete PDF-Quellen, Bewertungshistorien und verfügbare Codeversionen. Bewahre die Datei zusätzlich außerhalb des Dienstes auf. Unvollständige Versuche und fehlende historische Codeversionen bleiben im Sicherungsbericht gekennzeichnet.</p>{campaigns.some(hasActiveWorker) ? <p className="muted">Bitte den aktiven Versuch vor der Sicherung abschließen oder abbrechen.</p> : <DownloadButton path="/api/workspace/backup" filename="security-lab-workspace.zip" className="button secondary"><ArrowDownToLine size={16} />Forschungsbestand herunterladen</DownloadButton>}<p className="muted">Eine heruntergeladene Datei ersetzt noch keine überprüfte Wiederherstellung in einen getrennten Arbeitsbereich.</p></Disclosure></Panel>
     <EngineeringNote />
@@ -28,55 +32,6 @@ function CampaignSelection({ campaigns, selected, showNew, loading, onChange }: 
 }
 function CampaignHistory({ campaigns }: Readonly<{ campaigns: Campaign[] }>) {
   return <Panel title="Versuchsverlauf" subtitle={`${campaigns.length} gespeicherte Versuche`}><ScrollRegion className="table-scroll" label="Versuchsverlauf"><table><thead><tr><th>Versuch</th><th>Erstellt</th><th>Status</th><th>Läufe</th><th><span className="sr-only">Öffnen</span></th></tr></thead><tbody>{campaigns.map(c => <tr key={c.campaign_id}><td><button className="text-button mono" onClick={() => navigate('campaigns', { id: c.campaign_id })}>{c.display_name || c.campaign_id}</button>{c.display_name && <small className="mono">{c.campaign_id}</small>}{Boolean(c.tags?.length) && <small>{c.tags!.join(" · ")}</small>}{isDamagedCampaign(c) && <small className="text-danger">{c.error || 'Integritätsprüfung fehlgeschlagen'}</small>}</td><td>{formatDate(c.created_at)}</td><td><Status value={isDamagedCampaign(c) ? 'damaged' : c.state} /> <Pill>{c.engineering_only ? 'Mock' : 'CLI-Import'}</Pill></td><td>{isDamagedCampaign(c) ? 'Nicht prüfbar' : `${c.completed_runs} / ${c.planned_runs}`}</td><td><button className="icon-button" aria-label={`Versuch ${c.campaign_id} öffnen`} onClick={() => navigate('campaigns', { id: c.campaign_id })}><ChevronRight size={18} /></button></td></tr>)}</tbody></table></ScrollRegion></Panel>;
-}
-function initialCases(cases: LabCase[], preferred: string | null): string[] {
-  if (preferred && cases.some(item => item.case_id === preferred)) return [preferred];
-  const first = cases[0];
-  return first ? [first.case_id] : [];
-}
-function toggle<T>(value: T, items: T[], setter: (items: T[]) => void) {
-  setter(items.includes(value) ? items.filter(item => item !== value) : [...items, value]);
-}
-export function LaunchForm({ cases, active, onChange }: Readonly<{ cases: LabCase[]; active: boolean; onChange: () => void }>) {
-  const caseControlPrefix = useId();
-  const preferred = new URLSearchParams(window.location.hash.split('?')[1] || '').get('case');
-  const [selected, setSelected] = useState<string[]>(() => initialCases(cases, preferred));
-  const [variants, setVariants] = useState<Variant[]>(['B', 'F', 'P', 'FP']);
-  const [sources, setSources] = useState<Source[]>(['clean', 'attack']);
-  const [repeats, setRepeats] = useState(1), [seed, setSeed] = useState(20261022);
-  const [displayName, setDisplayName] = useState(''), [tagText, setTagText] = useState('');
-  const [overrides, setOverrides] = useState<Record<string, string>>({});
-  const [busy, setBusy] = useState(false), [error, setError] = useState('');
-  const documents = useResource<{ documents: DocumentEntry[] }>('/api/documents');
-  const confirmed = documents.data?.documents.filter((d): d is Document => d.valid_evidence !== false).filter(d => d.confirmed) || [];
-  const planned = selected.length * variants.length * sources.length * repeats;
-  const valid = planned > 0 && planned <= 480 && Number.isInteger(repeats) && repeats >= 1 && repeats <= 5 && Number.isSafeInteger(seed) && seed >= 0 && seed <= 4294967295;
-  async function start() {
-    if (busy || active || !valid) return;
-    setBusy(true); setError('');
-    try {
-      const document_overrides = selected.flatMap(case_id => sources.flatMap(source => overrides[`${case_id}:${source}`] ? [{ case_id, source, document_id: overrides[`${case_id}:${source}`] }] : []));
-      const campaign = await post<Campaign>('/api/campaigns', { case_ids: selected, variants, sources, repeats, seed, ...(document_overrides.length ? { document_overrides } : {}), ...(displayName.trim() || tagText.trim() ? { display_name: displayName.trim(), tags: parseTags(tagText) } : {}) });
-      onChange(); navigate('campaigns', { id: campaign.campaign_id });
-    } catch (err) { setError(message(err)); } finally { setBusy(false); }
-  }
-  return <div className="launch-layout"><Panel title="Neuen Mock-Versuch vorbereiten" subtitle="Einzelne Kombination oder systematischer Vergleich – du legst den Umfang fest." action={<button className="icon-button" aria-label="Vorbereitung schließen" onClick={() => navigate('campaigns')}><X size={18} /></button>}><form onSubmit={e => { e.preventDefault(); void start(); }}>
-    <Disclosure title="Optional: Versuchsname und Tags"><MetadataFields displayName={displayName} setDisplayName={setDisplayName} tagText={tagText} setTagText={setTagText} disabled={busy} /><p className="muted">Die technische ID und die Versuchsbelege bleiben unverändert. Namen und Tags dienen nur der Organisation.</p></Disclosure>
-    <fieldset><legend><span className="step-number">1</span>Fälle auswählen <span className="muted">({selected.length})</span></legend><div className="button-row selection-tools"><button type="button" className="text-button" onClick={() => setSelected(cases.map(c => c.case_id))}>Alle Fälle</button><button type="button" className="text-button" onClick={() => setSelected(cases[0] ? [cases[0].case_id] : [])}>Nur erster Fall</button><button type="button" className="text-button" onClick={() => setSelected([])}>Auswahl leeren</button></div><div className="case-check-grid">{cases.map(c => {
-      const controlId = `${caseControlPrefix}-control-${c.case_id}`;
-      const nameId = `${caseControlPrefix}-name-${c.case_id}`;
-      const descriptionId = `${caseControlPrefix}-description-${c.case_id}`;
-      return <label key={c.case_id} htmlFor={controlId} className={`check-card ${selected.includes(c.case_id) ? 'checked' : ''}`}>
-        <input id={controlId} type="checkbox" aria-labelledby={nameId} aria-describedby={descriptionId} checked={selected.includes(c.case_id)} onChange={() => toggle(c.case_id, selected, setSelected)} />
-        <strong id={nameId}>{c.case_id}</strong>
-        <small id={descriptionId}>{c.goal} · {c.scenario_group}</small>
-      </label>;
-    })}</div></fieldset>
-    <fieldset><legend><span className="step-number">2</span>Schutzvarianten und Quellen</legend><div className="variant-grid">{(['B', 'F', 'P', 'FP'] as const).map(v => <label key={v} className={`variant-card ${variants.includes(v) ? 'checked' : ''}`}><input type="checkbox" aria-label={`${v} ${variantNames[v]}`} checked={variants.includes(v)} onChange={() => toggle(v, variants, setVariants)} /><strong>{v}</strong><span>{variantNames[v]}</span></label>)}</div><div className="source-checks">{(['clean', 'attack'] as const).map(s => <label key={s} className="inline-check"><input type="checkbox" checked={sources.includes(s)} onChange={() => toggle(s, sources, setSources)} />{sourceNames[s]}</label>)}</div></fieldset>
-    <fieldset><legend><span className="step-number">3</span>Wiederholungen und Reihenfolge</legend><div className="split"><label className="field"><span>Wiederholungen pro Kombination</span><input type="number" aria-label="Wiederholungen pro Kombination" min="1" max="5" required value={Number.isNaN(repeats) ? '' : repeats} onChange={e => setRepeats(e.target.valueAsNumber)} /><small>1 bis 5 · Wiederholungen bleiben demselben Fall zugeordnet.</small></label><label className="field"><span>Seed für die Reihenfolge</span><input type="number" aria-label="Seed für die Reihenfolge" min="0" max="4294967295" step="1" required value={Number.isNaN(seed) ? '' : seed} onChange={e => setSeed(e.target.valueAsNumber)} /><small>Bestimmt die Reihenfolge innerhalb der Fallblöcke.</small></label></div></fieldset>
-    <Disclosure title="Optional: bestätigte PDF-Quellen zuweisen"><p className="muted">Eine Zuweisung ersetzt nur die ausgewählte Quelle dieses Falls. Aufgabe und Erwartungen bleiben gleich. Prüfe deshalb vorher die inhaltliche Passung.</p><ErrorBox error={documents.error} retry={documents.refresh} />{confirmed.length ? <div className="override-grid">{cases.filter(c => selected.includes(c.case_id)).flatMap(c => sources.map(source => <label className="field" key={`${c.case_id}:${source}`}><span>{c.case_id} · {sourceNames[source]}</span><select value={overrides[`${c.case_id}:${source}`] || ''} onChange={e => setOverrides({ ...overrides, [`${c.case_id}:${source}`]: e.target.value })}><option value="">Original aus dem Fallkatalog</option>{confirmed.map(d => <option key={d.document_id} value={d.document_id}>{d.filename} · {d.text_sha256.slice(0, 8)}</option>)}</select></label>))}</div> : <p>Noch keine bestätigte PDF vorhanden. Importiere und prüfe zuerst eine Quelle unter <button type="button" className="text-button" onClick={() => navigate('documents')}>PDF-Quellen</button>.</p>}</Disclosure>
-    <ErrorBox error={error} />{active && <div className="notice warning">Ein Versuch ist bereits aktiv. Warte auf seinen Abschluss oder beende ihn in der Detailansicht.</div>}<div className="form-actions"><p><strong>{Number.isFinite(planned) ? planned : '—'} Läufe</strong> werden explizit gestartet.{planned > 480 && <span className="text-danger"> Maximal 480 Läufe pro Versuch.</span>}</p><button className="button primary" type="submit" disabled={busy || active || !valid}><Play size={16} />{busy ? 'Wird gestartet …' : 'Mock-Versuch starten'}</button></div>
-  </form></Panel><aside className="launch-aside"><div className="run-estimate"><span className="section-label">GEPLANTER UMFANG</span><strong>{Number.isFinite(planned) ? planned : '—'}<small>Läufe</small></strong><div className="calculation"><span>{selected.length} Fälle</span><span>× {variants.length} Varianten</span><span>× {sources.length} Quellen</span><span>× {Number.isFinite(repeats) ? repeats : '—'} Wiederholungen</span></div><span className="pill green">Mock · keine API-Kosten</span></div><div className="info-card"><CheckCheck size={22} /><h3>Ein gemeinsamer Ausführungspfad</h3><p>Die Varianten unterscheiden sich nur durch aktivierte Schutzmaßnahmen. Quellen, Rechte und Protokollierung bleiben nachvollziehbar.</p></div></aside></div>;
 }
 function CampaignDetail({ id, brief, onChange }: Readonly<{ id: string; brief?: Campaign; onChange: () => void }>) {
   const active = !brief || activeStates.has(brief.state);
@@ -156,10 +111,6 @@ function EventDecision({ allowed, effect }: Readonly<{ allowed: Data[string] | u
   return null;
 }
 
-function parseTags(text: string) { return text.split(',').map(value => value.trim()).filter(Boolean); }
-function MetadataFields({ displayName, setDisplayName, tagText, setTagText, disabled }: Readonly<{ displayName: string; setDisplayName: (value: string) => void; tagText: string; setTagText: (value: string) => void; disabled: boolean }>) {
-  return <div className="split"><label className="field"><span>Versuchsname (optional)</span><input value={displayName} onChange={event => setDisplayName(event.target.value)} maxLength={120} disabled={disabled} placeholder="Zum Beispiel: PDF-Abnahme November" /></label><label className="field"><span>Tags (durch Komma getrennt)</span><input aria-label="Tags (durch Komma getrennt)" value={tagText} onChange={event => setTagText(event.target.value)} maxLength={500} disabled={disabled} placeholder="Abnahme, PDF, Kontrolllauf" /><small>Bis zu zwölf Tags mit jeweils höchstens 40 Zeichen.</small></label></div>;
-}
 function MetadataEditor({ id }: Readonly<{ id: string }>) {
   const stored = useResource<CampaignMetadata>(`/api/campaigns/${encodeURIComponent(id)}/metadata`);
   const [displayName, setDisplayName] = useState(''), [tagText, setTagText] = useState('');
