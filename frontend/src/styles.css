@@ -223,8 +223,8 @@ progress::-moz-progress-bar{background:var(--teal)}
 .inline-check{display:flex;gap:9px;align-items:flex-start;font-size:12px;color:var(--muted);line-height:1.7;cursor:pointer}
 .inline-check>input{margin:2px 0 0}
 .form-actions{margin-top:23px;padding-top:20px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:17px}
-.form-actions>p,.form-actions>span{font-size:12px;line-height:1.6;margin:0}
-.form-actions>p>strong{color:var(--text)}
+.form-actions>output,.form-actions>p,.form-actions>span{font-size:12px;line-height:1.6;margin:0}
+.form-actions>output>strong,.form-actions>p>strong{color:var(--text)}
 .form-actions>.button{flex-shrink:0}
 .override-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 15px}
 .campaign-progress{display:flex;justify-content:space-between;align-items:center;gap:15px;font-size:12px;color:var(--muted);margin-bottom:12px}

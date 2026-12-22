@@ -20,6 +20,7 @@ LIMIT_FIELDS = ("max_tool_calls", "max_model_calls", "timeout_seconds")
 VERSION_FIELDS = ("filter_version", "policy_version")
 EXECUTION_FIELDS = LIMIT_FIELDS + VERSION_FIELDS
 OBSERVED_MODELS = "observed_models"
+START_PREFIX = "run_start."
 
 
 def _has_input(field: str, value: Any) -> bool:
@@ -67,9 +68,9 @@ def _execution_versions(result: dict[str, Any], start: dict[str, Any]) -> tuple[
         else:
             values[field] = result[field]
         if field not in start:
-            missing.append("run_start." + field)
+            missing.append(START_PREFIX + field)
         elif not isinstance(start[field], str) or not start[field].strip():
-            invalid.append("run_start." + field)
+            invalid.append(START_PREFIX + field)
         elif field in values and start[field] != values[field]:
             invalid.append(field)
     return values, missing, invalid
@@ -137,7 +138,7 @@ def execution_evidence(result: dict[str, Any]) -> tuple[str | None, dict[str, An
     values, missing, invalid = _execution_versions(result, start)
     for field in ("variant", "source"):
         if field in start and start[field] != result[field]:
-            invalid.append("run_start." + field)
+            invalid.append(START_PREFIX + field)
     _execution_limits(start, values, missing, invalid)
     _model_evidence(result, values, missing, invalid)
     if missing or invalid:

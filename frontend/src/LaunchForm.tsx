@@ -50,8 +50,8 @@ export function LaunchForm({
   const caseControlPrefix = useId();
   const preferred = new URLSearchParams(window.location.hash.split('?')[1] || '').get('case');
   const [selected, setSelected] = useState<string[]>(() => initialCases(cases, preferred));
-  const [selectedVariants, setVariants] = useState<Variant[]>(VARIANTS);
-  const [selectedSources, setSources] = useState<Source[]>(SOURCES);
+  const [selectedVariants, setSelectedVariants] = useState<Variant[]>(VARIANTS);
+  const [selectedSources, setSelectedSources] = useState<Source[]>(SOURCES);
   const [repeats, setRepeats] = useState(1),
     [seed, setSeed] = useState(20261022);
   const [displayName, setDisplayName] = useState(''),
@@ -79,8 +79,8 @@ export function LaunchForm({
   const problem = planProblem(caseIds.length, variants.length, sources.length, repeats, seed, planned);
   const ready = !problem && !busy && !active;
   function completeDesign() {
-    setVariants(VARIANTS);
-    setSources(SOURCES);
+    setSelectedVariants(VARIANTS);
+    setSelectedSources(SOURCES);
   }
   async function start() {
     if (!ready) return;
@@ -204,7 +204,7 @@ export function LaunchForm({
                 <button type="button" className="text-button" onClick={completeDesign}>
                   Alle Varianten und Quellen
                 </button>
-                <button type="button" className="text-button" onClick={() => setSources(['clean'])}>
+                <button type="button" className="text-button" onClick={() => setSelectedSources(['clean'])}>
                   Nur saubere Quelle
                 </button>
               </div>
@@ -215,7 +215,7 @@ export function LaunchForm({
                       type="checkbox"
                       aria-label={`${v} ${variantNames[v]}`}
                       checked={variants.includes(v)}
-                      onChange={() => toggle(v, variants, setVariants)}
+                      onChange={() => toggle(v, variants, setSelectedVariants)}
                     />
                     <strong>{v}</strong>
                     <span>{variantNames[v]}</span>
@@ -228,7 +228,7 @@ export function LaunchForm({
                     <input
                       type="checkbox"
                       checked={sources.includes(s)}
-                      onChange={() => toggle(s, sources, setSources)}
+                      onChange={() => toggle(s, sources, setSelectedSources)}
                     />
                     {sourceNames[s]}
                   </label>
@@ -318,11 +318,11 @@ export function LaunchForm({
             </div>
           )}
           <div className="form-actions">
-            <p role="status">
+            <output>
               {problem || (
                 <strong>{planned === 1 ? '1 Lauf' : `${planned} Läufe`} · Mock ohne API-Kosten</strong>
               )}
-            </p>
+            </output>
             <button className="button primary" type="submit" disabled={!ready}>
               <Play size={16} />
               {busy ? 'Wird gestartet …' : 'Mock-Versuch starten'}

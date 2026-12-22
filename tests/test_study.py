@@ -12,7 +12,7 @@ from security_lab.batch import digest, load_results, run_batch, write_json
 from security_lab.cases import load_cases
 from security_lab.models import ScriptedModel
 from security_lab.review import RATING_FIELDS, combine_reviews, export_review
-from security_lab.study import (_check_report_record, _study_execution, export_part_cases, link_campaigns, main, make_plan,
+from security_lab.study import (_check_report_record, _read_json, _study_execution, export_part_cases, link_campaigns, main, make_plan,
                                 preflight, study_report, validate_plan, verify_study)
 
 
@@ -251,10 +251,30 @@ class StudyTests(unittest.TestCase):
         first = revision("revision-a")
         observed = _study_execution(plan, [first, {**row, "status": "technical_error"}])
         self.assertEqual(observed["observed_models"], ["revision-a"])
+        second = revision("revision-b")
         with self.assertRaisesRegex(ValueError, "expectation"):
-            _study_execution(plan, [revision("revision-b")])
+            _study_execution(plan, [second])
         with self.assertRaisesRegex(ValueError, "observed_models"):
-            _study_execution(plan, [first, revision("revision-b")])
+            _study_execution(plan, [first, second])
+
+    def test_json_read_binds_the_selected_regular_file_and_limits_actual_bytes(self):
+        path = self.root / "study.json"
+        path.write_bytes(b"{}")
+        other = self.root / "other.json"
+        other.write_bytes(b"{}")
+        with patch("security_lab.study.MAX_JSON_BYTES", 2):
+            self.assertEqual(_read_json(path), {})
+            with self.assertRaisesRegex(ValueError, "bounded regular"):
+                _read_json(self.root)
+            different = other.lstat()
+            with patch.object(Path, "lstat", return_value=different), self.assertRaisesRegex(ValueError, "before opening"):
+                _read_json(path)
+            previous = path.lstat()
+            path.write_bytes(b"{} ")
+            with patch.object(Path, "lstat", return_value=previous), self.assertRaisesRegex(ValueError, "changed size"):
+                _read_json(path)
+            with self.assertRaisesRegex(ValueError, "bounded regular"):
+                _read_json(path)
 
     def test_report_refuses_large_inputs_and_changed_bytes_after_verification(self):
         plan = make_plan(self.cases[:1], name="Bounds", repeats=1)
