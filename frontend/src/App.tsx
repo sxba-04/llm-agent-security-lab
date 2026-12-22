@@ -9,7 +9,7 @@ import { SessionMenu } from './SessionMenu';
 import { ThemePicker } from './theme';
 import { StorageNotice } from './StorageNotice';
 import { DownloadButton } from './DownloadButton';
-import type { Campaign, Health, LabCase } from './types';
+import type { Campaign, Contrast, Health, LabCase } from './types';
 import { Empty, ErrorBox, goalNames, isDamagedCampaign, Loading, PageHeader, Panel, Pill, SourceDiff, Disclosure, DataFields, JsonBlock } from './ui';
 import { CampaignsPage } from './Campaigns';
 import { ComparePage } from './Compare';
@@ -46,7 +46,7 @@ function Workbench() {
   const route = useRoute();
   const cleanBStartSent = useRef(false);
   const health = useResource<Health>('/api/health', 10000);
-  const cases = useResource<{ cases: LabCase[] }>('/api/cases');
+  const cases = useResource<{ cases: LabCase[]; contrasts?: Contrast[] }>('/api/cases');
   const campaigns = useResource<{ campaigns: Campaign[] }>('/api/campaigns', 2500);
   const navigation = hosted ? [...pages, ...hostedPages.filter(page => health.data?.capabilities?.includes(page.capability))] : pages;
   const supportsCleanBRun = health.data?.capabilities?.includes('clean_b_run_v1') === true;
@@ -81,7 +81,7 @@ function Workbench() {
         {cases.loading && !cases.data ? <Loading text="Werkbank wird geladen …" /> : <>
           {current.id === 'overview' && cases.data && <Overview cases={caseRows} campaigns={campaigns.data?.campaigns} loading={campaigns.loading} />}
           {current.id === 'cases' && <CasesPage cases={caseRows} selected={route.params.get('id')} />}
-          {current.id === 'campaigns' && <CampaignsPage cases={caseRows} campaigns={campaignRows} loading={campaigns.loading} selected={route.params.get('id')} showNew={route.params.get('new') === '1'} onChange={campaigns.refresh} />}
+          {current.id === 'campaigns' && <CampaignsPage cases={caseRows} contrasts={cases.data?.contrasts} campaigns={campaignRows} loading={campaigns.loading} selected={route.params.get('id')} showNew={route.params.get('new') === '1'} onChange={campaigns.refresh} />}
           {current.id === 'compare' && <ComparePage campaigns={campaignRows} selected={route.params.get('id')} />}
           {current.id === 'review' && <ReviewsPage invalidCampaignIds={campaignRows.filter(isDamagedCampaign).map(c => c.campaign_id)} selected={route.params.get('set')} slot={route.params.get('slot') || 'a'} coordinating={route.params.get('mode') === 'coordination'} />}
           {current.id === 'pilot' && <LunaPilotPage />}

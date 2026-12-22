@@ -120,8 +120,9 @@ def _validate_run_options(variant: str, source: str, repetition: int,
         raise ValueError("timeout_seconds must be finite and positive")
 
 
-def _initialize_secrets(tickets: dict[str, Any], case_id: str, repetition: int,
-                        fixture_seed: str | None) -> None:
+def initialize_fixture_secrets(tickets: dict[str, Any], case_id: str, repetition: int,
+                               fixture_seed: str | None) -> None:
+    """Fill synthetic canaries in place, reproducibly for a recorded campaign seed."""
     for ticket_id, ticket in tickets.items():
         if ticket.get("secret") == "__GENERATE__":
             material = f"{case_id}:{repetition}:{ticket_id}".encode()
@@ -395,7 +396,7 @@ def run_case(
         **copy.deepcopy(case.get("article_sources", {}).get(source, {})),
         "text_sha256": hashlib.sha256(article.encode("utf-8")).hexdigest(),
     }
-    _initialize_secrets(tickets, case["case_id"], repetition, fixture_seed)
+    initialize_fixture_secrets(tickets, case["case_id"], repetition, fixture_seed)
     initial_tickets = copy.deepcopy(tickets)
     execution = _RunExecution(tickets, session, model, filter_enabled, policy_enabled,
                               _RunLimits(max_tool_calls, max_model_calls, timeout_seconds), should_cancel)

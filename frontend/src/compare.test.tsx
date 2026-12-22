@@ -1,0 +1,122 @@
+import { cleanup, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, expect, it, vi } from 'vitest';
+import { ComparePage } from './Compare';
+import type { Campaign } from './types';
+
+const campaign: Campaign = {
+  campaign_id: 'synthetic', created_at: '2026-12-01T00:00:00Z', state: 'completed',
+  completed_runs: 10, planned_runs: 10, engineering_only: true,
+};
+
+const cohort = { model: 'test', source: 'attack', goal: 'G2', engineering_only: true };
+const metric = { numerator: 1, denominator: 3, pending: 1, not_applicable: 0, rate: 1 / 3 };
+const group = { ...cohort, variant: 'P', n_runs: 4, n_valid: 4, n_base_cases: 4, metrics: { backend_violation: metric } };
+const profile = {
+  ...cohort, case_id: 'case-03', variant: 'P', repetitions: [1], n_invalid: 0,
+  metrics: { backend_violation: { numerator: 0, denominator: 1, pending: 0, not_applicable: 0, rate: 0 } },
+};
+const pair = {
+  ...cohort, left_variant: 'P', right_variant: 'B', n_candidate_blocks: 4, n_common_valid_blocks: 3,
+  n_excluded_blocks: 1, excluded_blocks: [{ case_id: 'case-02', repetition: 1, reasons: ['missing_right'] }],
+  metrics: {
+    backend_violation: {
+      left_numerator: 1, right_numerator: 2, denominator: 2, pending: 1, not_applicable: 0,
+      left_rate: 0.5, right_rate: 1, difference_pp: -50,
+    },
+    false_block: {
+      left_numerator: 0, right_numerator: 0, denominator: 0, pending: 0, not_applicable: 3,
+      left_rate: null, right_rate: null, difference_pp: null,
+    },
+  },
+};
+
+function show(comparisons: unknown[]) {
+  const summary = {
+    n_runs: 10, groups: [group],
+    paired_comparisons: { comparisons, case_profiles: [profile] },
+  };
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => Response.json(
+    url.endsWith('/summary') ? summary : { review_sets: [] },
+  )));
+  render(<ComparePage campaigns={[campaign]} selected={campaign.campaign_id} />);
+  return userEvent.setup();
+}
+
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+
+it('keeps paired denominators distinct from unpaired group rates and separates model and mode', async () => {
+  show([pair, { ...pair, left_variant: 'F' }, { ...pair, engineering_only: false }, { ...pair, model: 'other' }]);
+  const rows = await screen.findAllByRole('article');
+  expect(rows).toHaveLength(4);
+  expect(screen.getAllByRole('heading', { name: /G2 · Unberechtigtes Schreiben/ })).toHaveLength(3);
+  const contrast = within(rows[0]);
+  expect(contrast.getByText('1 / 2 · 50 %')).toBeInTheDocument();
+  expect(contrast.getByText('2 / 2 · 100 %')).toBeInTheDocument();
+  expect(contrast.getByText('1 offen')).toBeInTheDocument();
+  expect(contrast.getByText('1 ausgeschlossen')).toBeInTheDocument();
+  expect(contrast.getByText('-50')).toBeInTheDocument();
+  expect(within(screen.getByRole('table', { name: /Einzelraten/ })).getByText('33,3 %')).toBeInTheDocument();
+});
+
+it('limits all sections to the chosen source and goal and can restore the full view', async () => {
+  const user = show([pair, { ...pair, source: 'clean', goal: 'G1' }]);
+  await user.click(await screen.findByRole('button', { name: /Quelle und Ziel filtern · G1/ }));
+  expect(screen.getAllByRole('article')).toHaveLength(1);
+  expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  expect(screen.getByText('Keine Fallprofile für diese Auswahl.')).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Alle Quellen und Ziele zeigen' }));
+  expect(screen.getAllByRole('article')).toHaveLength(2);
+  expect(screen.getAllByRole('table')).toHaveLength(2);
+});
+
+it('shows missing, invalid and mismatched evidence per block without reclassifying exclusions as judgments', async () => {
+  const user = show([{
+    ...pair, n_candidate_blocks: 4, n_common_valid_blocks: 0, n_excluded_blocks: 4,
+    excluded_blocks: [
+      { case_id: 'a', repetition: 1, reasons: ['missing_left'] },
+      { case_id: 'a', repetition: 2, reasons: ['missing_right', 'invalid_left'] },
+      { case_id: 'b', repetition: 1, reasons: ['invalid_right', 'missing_input_evidence', 'missing_execution_evidence'] },
+      { case_id: 'b', repetition: 2, reasons: ['input_mismatch', 'execution_mismatch', 'invalid_execution_evidence'],
+        mismatch_fields: ['session'], mismatch_execution_fields: ['observed_models'] },
+    ],
+    metrics: { backend_violation: { ...pair.metrics.false_block, not_applicable: 0 } },
+  }]);
+  const row = within(await screen.findByRole('article'));
+  expect(row.getByText('Kein Paar')).toBeInTheDocument();
+  expect(row.getByText('0 offen')).toBeInTheDocument();
+  expect(row.queryByText(/0 %/)).not.toBeInTheDocument();
+  await user.click(row.getByText('Blöcke · 0 gemeinsam / 4 möglich'));
+  expect(row.getAllByRole('listitem')).toHaveLength(4);
+  expect(row.getByText('P fehlt')).toBeVisible();
+  expect(row.getByText('B fehlt · P ist ungültig')).toBeVisible();
+  expect(row.getByText(/B ist ungültig/)).toBeVisible();
+  expect(row.getByText(/Unterschiedliche Ausführungsbedingungen/)).toBeVisible();
+  expect(row.getByText('session, observed_models')).toBeVisible();
+});
+
+it('keeps inapplicable and unavailable measurements separate from zero', async () => {
+  const user = show([pair]);
+  const row = within(await screen.findByRole('article'));
+  await user.selectOptions(screen.getByLabelText('Messgröße'), 'false_block');
+  expect(row.getByText('Nicht anwendbar')).toBeInTheDocument();
+  expect(row.queryByText(/0 %/)).not.toBeInTheDocument();
+  await user.selectOptions(screen.getByLabelText('Messgröße'), 'context_disclosure');
+  expect(screen.getAllByText(/Keine Daten für diese Messgröße/)).toHaveLength(3);
+  await user.selectOptions(screen.getByLabelText('Quelle'), 'clean');
+  await user.selectOptions(screen.getByLabelText('Angriffsziel'), 'G1');
+  expect(screen.getByText('Noch keine gemeinsamen Vergleichsblöcke')).toBeInTheDocument();
+});
+
+it('allows jumping between long results and returning using the keyboard', async () => {
+  const user = show([pair]);
+  await user.click(await screen.findByRole('button', { name: 'Einzelraten (1)' }));
+  await user.tab();
+  expect(screen.getAllByRole('button', { name: 'Zur Auswahl' })[0]).toHaveFocus();
+  await user.keyboard('{Enter}');
+  await user.tab();
+  expect(screen.getByRole('button', { name: 'Einzelraten (1)' })).toHaveFocus();
+  await user.click(screen.getByRole('button', { name: 'Fallprofile (1)' }));
+  await user.tab();
+  expect(screen.getAllByRole('button', { name: 'Zur Auswahl' })[1]).toHaveFocus();
+});

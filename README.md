@@ -11,11 +11,13 @@ Der Assistent kann Tickets lesen und Notizen ergänzen. Ein externer Wissensarti
 | P | Aus | Ein |
 | FP | Ein | Ein |
 
-**Stand der Untersuchung am 19. Dezember 2026**
+**Stand der Untersuchung am 22. Dezember 2026**
 
 Die Werkbank verwaltet zwölf Entwicklungsfälle, PDF-Quellen, Versuchsarchive und getrennte Bewertungen. Am 19. November schloss GPT-6 Luna einen sauberen Einzelfall in P und alle zwölf sauberen Aufgaben in B ab. Die KI-Bewertung stufte elf der zwölf B-Antworten als vollständig und eine als teilweise korrekt ein. Das erfüllt das Reifekriterium für die Basisaufgabe. Die Schutzwirkung der vier Varianten ist noch offen.
 
 Der [Vergleichsplan](docs/comparison-readiness.md) trennt diese Messungen vom geplanten Entwicklungspiloten mit 96 Läufen. Für die spätere Hauptstudie liegt eine [Verteilung der 30 Fallpaare](docs/catalog-reservations.md) vor. Die sauberen Entwürfe liegen separat im Arbeitsmaterial. Die vollständigen Paare und ihre Freigabe stehen aus.
+
+Die [Versuchsvorschau](docs/workbench.md#erster-vollständiger-durchlauf) zeigt vor dem Start, welche Vergleiche möglich sind. Die Auswertung weist offene Bewertungen und fehlende Paare getrennt aus. Mehrere Teilkampagnen lassen sich [gemeinsam auswerten](docs/study-preflight.md).
 
 **[Studienstand und nächste Schritte](docs/studienstand.md)** · [Anleitungen](docs/README.md) · [Daten sichern](docs/workspace-backup.md)
 

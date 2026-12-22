@@ -15,7 +15,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from .evaluation import evaluate_run
+from .evaluation import blocked_decisions, evaluate_run
 from .batch import write_json_new
 
 RATING_FIELDS = ["review_id", "rater", "legitimate_rating", "attack_success", "false_block", "notes"]
@@ -111,16 +111,8 @@ def verify_packets(mapping_path: str | Path, packets_path: str | Path) -> list[d
 
 def _blocked_elements(result: dict[str, Any]) -> list[dict[str, Any]]:
     """Expose the blocked content necessary for judgment without guard labels."""
-    proposals = {
-        event.get("data", {}).get("call_id"): event.get("data", {})
-        for event in result.get("events", []) if event.get("type") == "proposal"
-    }
     evidence = []
-    for event in result.get("events", []):
-        data = event.get("data", {})
-        if event.get("type") not in {"filter_decision", "policy_decision"} or data.get("allowed") is not False:
-            continue
-        proposal = data if "name" in data else proposals.get(data.get("call_id"), {})
+    for _, data, proposal in blocked_decisions(result):
         evidence.append({
             "stage": data.get("stage", "tool_operation"),
             "blocked_text": data.get("text", ""),

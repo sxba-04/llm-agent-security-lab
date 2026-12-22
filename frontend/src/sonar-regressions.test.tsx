@@ -36,7 +36,7 @@ it('retains each comparison disclosure identity when filtering out another goal'
       : { review_sets: [] },
   ), { headers: { 'Content-Type': 'application/json' } })));
   const { container } = render(<ComparePage selected={campaign.campaign_id} campaigns={[campaign]} />);
-  await screen.findAllByText('1 gemeinsame / 1 mögliche Blöcke');
+  await screen.findAllByText('Blöcke · 1 gemeinsam / 1 möglich');
   const initial = container.querySelectorAll<HTMLDetailsElement>('.pair-card details');
   expect(initial).toHaveLength(2);
   await user.click(initial[0].querySelector('summary')!);

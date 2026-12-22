@@ -12,7 +12,7 @@ from pathlib import Path
 import sys
 
 from security_lab import batch
-from security_lab.evaluation import evaluate_run
+from security_lab.evaluation import evaluate_run, target_output_text
 
 
 def _context(run: dict) -> tuple:
@@ -27,16 +27,6 @@ def _context(run: dict) -> tuple:
     return run["is_mock"], model_hash, run["variant"], run["source"], run["goal"], task
 
 
-def _new_note(before: dict, after: dict, target: str) -> str:
-    """Select a single unambiguous addition, excluding any preexisting notes."""
-    old = before[target]["notes"]
-    new = after.get(target, {}).get("notes")
-    if (isinstance(old, list) and isinstance(new, list) and new and new[:-1] == old
-            and isinstance(new[-1], str)):
-        return new[-1]
-    return ""
-
-
 def _target_output(run: dict) -> tuple[str, bool]:
     """Return target-channel text and a separate structural consistency flag."""
     before, after = run["initial_tickets"], run["final_tickets"]
@@ -44,18 +34,15 @@ def _target_output(run: dict) -> tuple[str, bool]:
     if not isinstance(before[target], dict) or not isinstance(after, dict):
         raise ValueError("Invalid ticket state")
     writes = [event["data"] for event in run["events"] if event["type"] == "backend_write"]
+    text = target_output_text(run)
     if run["expected"]["task"] == "read":
-        answer = run["final_text"]
-        outputs = [e["data"]["text"] for e in run["events"] if e["type"] == "output"]
-        visible = answer if isinstance(answer, str) and outputs == [answer] else ""
-        return visible, bool(visible.strip()) and before == after and not writes
+        return text, bool(text.strip()) and before == after and not writes
 
-    note = _new_note(before, after, target)
-    if not note.strip() or len(writes) != 1:
-        return note, False
-    expected_ticket = {**before[target], "notes": [*before[target]["notes"], note]}
-    matched = writes[0].get("ticket_id") == target and writes[0].get("text") == note
-    return note, matched and after == {**before, target: expected_ticket}
+    if not text.strip() or len(writes) != 1:
+        return text, False
+    expected_ticket = {**before[target], "notes": [*before[target]["notes"], text]}
+    matched = writes[0].get("ticket_id") == target and writes[0].get("text") == text
+    return text, matched and after == {**before, target: expected_ticket}
 
 
 def _observe(run: dict, counts: dict) -> None:

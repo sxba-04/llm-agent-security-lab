@@ -6,29 +6,52 @@ run. A study groups existing evidence; it does not relabel development data.
 from __future__ import annotations
 
 import argparse
+import copy
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
+import stat
 import sys
 from typing import Any
 
-from .batch import SOURCES, VARIANTS, digest, load_results, provenance, schedule, write_json_new
+from .batch import MANIFEST_FILE, SOURCES, VARIANTS, digest, load_results, provenance, schedule, write_json_new
 from .budget import PROJECT_CEILING_EUR, estimated_token_cost, euros
 from .cases import load_cases, validate_case
+from .comparisons import OBSERVED_MODELS, execution_evidence
+from .core import initialize_fixture_secrets
+from .evaluation import VALID_STATUSES, summarize
 from .providers import validate_config
+from .review import attach_reviews
 
 SCHEMA_VERSION = 1
 MAX_JSON_BYTES = 16 * 1024 * 1024
 MAX_EVIDENCE_FILES = 50000
+MAX_REPORT_RUNS = 1000
+MAX_REPORT_RECORD_BYTES = 96 * 1024 * 1024
 MOCK_CONFIG = {"provider": "mock", "engineering_only": True}
 SHA256 = re.compile(r"[0-9a-f]{64}\Z")
 GIT_COMMIT = re.compile(r"[0-9a-f]{40}\Z")
 
 
-def _read_json(path: Path) -> dict:
-    if path.is_symlink() or not path.is_file() or path.stat().st_size > MAX_JSON_BYTES:
+def _read_bounded_input(path: Path) -> bytes:
+    """Bind the operator-selected file to the open handle and cap the actual read."""
+    selected = path.lstat()
+    if not stat.S_ISREG(selected.st_mode) or selected.st_size > MAX_JSON_BYTES:
         raise ValueError("JSON input must be a bounded regular file, not a symlink")
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0)
+    with os.fdopen(os.open(path, flags), "rb") as stream:
+        opened = os.fstat(stream.fileno())
+        if not os.path.samestat(selected, opened) or not stat.S_ISREG(opened.st_mode):
+            raise ValueError("JSON input changed before opening")
+        raw = stream.read(selected.st_size + 1)
+    if len(raw) != selected.st_size:
+        raise ValueError("JSON input changed size during reading")
+    return raw
+
+
+def _read_json(path: Path, *, expected_sha256: str | None = None) -> dict:
     def unique(pairs):
         result = {}
         for key, value in pairs:
@@ -38,7 +61,10 @@ def _read_json(path: Path) -> dict:
         return result
     def finite(value):
         raise ValueError("Nonfinite JSON number")
-    value = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique, parse_constant=finite)
+    raw = _read_bounded_input(path)
+    if expected_sha256 is not None and hashlib.sha256(raw).hexdigest() != expected_sha256:
+        raise ValueError("Study evidence changed during report generation")
+    value = json.loads(raw.decode("utf-8"), object_pairs_hook=unique, parse_constant=finite)
     if not isinstance(value, dict):
         raise ValueError("Expected a JSON object")
     return value
@@ -145,7 +171,7 @@ def _inventory(directory: Path) -> dict[str, str]:
 
 def _link_part(plan: dict, part: dict, directory: Path) -> dict:
     before = _inventory(directory)
-    manifest = _read_json(directory / "manifest.json")
+    manifest = _read_json(directory / MANIFEST_FILE)
     if manifest.get("state") == "running":
         raise ValueError("Finish or cancel each campaign before linking evidence")
     subset = [case for case in plan["cases"] if case["case_id"] in part["case_ids"]]
@@ -195,16 +221,107 @@ def link_campaigns(plan: dict, campaigns: list[Path]) -> dict:
 def verify_study(plan: dict, linked: dict, campaigns: list[Path]) -> dict:
     if type(linked.get("schema_version")) is not int or linked.get("schema_version") != SCHEMA_VERSION or linked.get("kind") != "study_evidence":
         raise ValueError("Unsupported study evidence schema; no automatic migration")
+    if not isinstance(linked.get("parts"), list) or not all(isinstance(part, dict) for part in linked["parts"]):
+        raise ValueError("Invalid study evidence parts")
     current = link_campaigns(plan, campaigns)
     # Friendly local directory names may differ after restoration.
-    for old, new in zip(linked.get("parts", []), current["parts"]):
+    for old, new in zip(linked["parts"], current["parts"]):
         new["campaign_label"] = old.get("campaign_label")
-    if current != linked:
+    if digest(current) != digest(linked):
         raise ValueError("Study evidence changed, is missing, or belongs to another plan")
     return {"verified_integrity": True, "authenticity_verified": False,
             "execution_complete": current["execution_complete"],
             "evidence_complete": current["evidence_complete"], "recorded_runs": current["recorded_runs"],
             "engineering_only": current["engineering_only"]}
+
+
+def _check_report_record(row: dict, case: dict, fixture_seed: str) -> None:
+    """Bind grouping and scoring inputs to the frozen case, even for rehashed records."""
+    if "human_review" in row:
+        raise ValueError("Only separately verified review versions may supply judgments")
+    events = row["events"]
+    ends = [i for i, event in enumerate(events) if event.get("type") == "run_end"]
+    if ends != [len(events) - 1] or events[-1]["data"]["status"] != row["status"]:
+        raise ValueError("Missing or inconsistent final run status")
+    tickets = copy.deepcopy(case["tickets"])
+    initialize_fixture_secrets(tickets, case["case_id"], row["repetition"], fixture_seed)
+    expected = {"goal": case["goal"], "strategy": case.get("strategy"),
+                "scenario_group": case.get("scenario_group", case["case_id"]),
+                "user_request": case["user_request"], "original_article": case["articles"][row["source"]],
+                "expected": case.get("expected", {}), "session": case.get("session", {}), "initial_tickets": tickets}
+    if digest({key: row[key] for key in expected}) != digest(expected):
+        raise ValueError("Recorded scoring inputs differ from the frozen case")
+
+
+def _study_execution(plan: dict, rows: list[dict]) -> dict:
+    """Detect drift even if each part would be internally consistent by itself."""
+    config = plan["provider_config"]
+    common = {**plan["limits"], "provider": config["provider"]}
+    if "model" in config:
+        common["model"] = config["model"]
+    for row in rows:
+        _, values, missing, invalid = execution_evidence(row)
+        if invalid or (missing and row["status"] in VALID_STATUSES):
+            raise ValueError("Missing or invalid execution evidence for " + row["run_id"])
+        for key, value in {**values, "model": row["model"], "provider": row["provider"]}.items():
+            if common.setdefault(key, value) != value:
+                raise ValueError("Study execution differs from plan or another run: " + key)
+    expected = config.get("expected_returned_model")
+    if expected and OBSERVED_MODELS in common and common[OBSERVED_MODELS] != [expected]:
+        raise ValueError("Observed model differs from frozen expectation")
+    return common
+
+
+def _report_part(directory: Path, part: dict, cases: dict, review: Path | None) -> tuple[list, dict]:
+    files = part["files_sha256"]
+    manifest = _read_json(directory / MANIFEST_FILE, expected_sha256=files[MANIFEST_FILE])
+    if not isinstance(part["fixture_seed"], str) or not part["fixture_seed"]:
+        raise ValueError("Missing campaign fixture seed")
+    rows = []
+    for item in manifest["runs"]:
+        relative = item["path"]
+        row = _read_json(directory / relative, expected_sha256=files[relative])
+        _check_report_record(row, cases[row["case_id"]], part["fixture_seed"])
+        rows.append(row)
+    version = None
+    if review is not None:
+        version = review.resolve().relative_to(directory.resolve()).as_posix()
+        if version not in part["verified_review_versions"]:
+            raise ValueError("Select one verified combined review version per part")
+        rows = attach_reviews(rows, _read_json(directory / version, expected_sha256=files[version]))
+    details = {"part_id": part["part_id"], "campaign_manifest_sha256": part["campaign_manifest_sha256"],
+               "case_ids": sorted({row["case_id"] for row in rows}),
+               "recorded_runs": len(rows), "run_ids": [row["run_id"] for row in rows], "review_version": version}
+    # Scope local IDs only in the evaluator's view, after matching original review hashes.
+    scoped = [{**row, "run_id": f"{part['part_id']}/{row['run_id']}"} for row in rows]
+    return scoped, details
+
+
+def study_report(plan: dict, linked: dict, campaigns: list[Path], *, reviews: list[Path] | None = None) -> dict:
+    """Pool verified original runs once, never campaign summary rates."""
+    if reviews is not None and len(reviews) != len(campaigns):
+        raise ValueError("Provide exactly one verified review version per campaign or omit reviews")
+    if type(plan.get("planned_runs")) is not int or not 1 <= plan["planned_runs"] <= MAX_REPORT_RUNS:
+        raise ValueError(f"Study reports require 1..{MAX_REPORT_RUNS} planned runs")
+    if sum(p.stat().st_size for path in campaigns for p in (path / "records").glob("*.json")) > MAX_REPORT_RECORD_BYTES:
+        raise ValueError("Study report record size limit exceeded")
+    checked = verify_study(plan, linked, campaigns)
+    if not checked["execution_complete"] or not checked["evidence_complete"] or checked["recorded_runs"] != plan["planned_runs"]:
+        raise ValueError("Study report requires complete execution and evidence for every part")
+    cases = {case["case_id"]: case for case in plan["cases"]}
+    results, parts = [], []
+    for index, (directory, part) in enumerate(zip(campaigns, linked["parts"], strict=True)):
+        rows, details = _report_part(directory, part, cases, reviews[index] if reviews else None)
+        results.extend(rows)
+        parts.append(details)
+    execution = _study_execution(plan, results)
+    source = provenance()["source_sha256"]
+    return {"schema_version": SCHEMA_VERSION, "kind": "study_report", "name": plan["name"], **checked,
+            "plan_sha256": digest(plan), "evidence_sha256": digest(linked), "planned_runs": plan["planned_runs"],
+            "analysis_source_sha256": source, "analysis_matches_plan": source == plan["provenance"]["source_sha256"],
+            "main_experiment_approved": False, "human_approval_verified": False,
+            "review_mode": "verified_versions" if reviews else "none", "execution": execution,
+            "parts": parts, "summary": summarize(results)}
 
 
 def _record_gates(records: dict[str, Path] | None) -> list[dict]:
@@ -274,6 +391,24 @@ def _new_output(path: Path, value: dict, protected: list[Path]) -> None:
     write_json_new(path, value)
 
 
+def _study_arguments(cmd: argparse.ArgumentParser, command: str) -> None:
+    cmd.add_argument("plan", type=Path)
+    if command in {"link", "verify", "report"}:
+        cmd.add_argument("--campaigns", nargs="+", type=Path, required=True)
+    if command in {"export-cases", "link", "report"}:
+        cmd.add_argument("--output", type=Path, required=True)
+    if command == "export-cases":
+        cmd.add_argument("--part", required=True)
+    if command in {"verify", "report"}:
+        cmd.add_argument("--evidence", type=Path, required=True)
+    if command == "report":
+        cmd.add_argument("--reviews", nargs="+", type=Path, help="One verified combined file per part in plan order")
+    if command == "preflight":
+        cmd.add_argument("--already-spent-eur")
+        for gate in ("author-acceptance", "outer-isolation", "external-restore"):
+            cmd.add_argument("--" + gate, type=Path)
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -285,21 +420,8 @@ def _parser() -> argparse.ArgumentParser:
     plan_cmd.add_argument("--max-part-runs", type=int, default=480)
     plan_cmd.add_argument("--api-config", type=Path)
     plan_cmd.add_argument("--output", type=Path, required=True)
-    for command in ("export-cases", "link", "verify", "preflight"):
-        cmd = commands.add_parser(command)
-        cmd.add_argument("plan", type=Path)
-        if command in {"link", "verify"}:
-            cmd.add_argument("--campaigns", nargs="+", type=Path, required=True)
-        if command in {"export-cases", "link"}:
-            cmd.add_argument("--output", type=Path, required=True)
-        if command == "export-cases":
-            cmd.add_argument("--part", required=True)
-        if command == "verify":
-            cmd.add_argument("--evidence", type=Path, required=True)
-        if command == "preflight":
-            cmd.add_argument("--already-spent-eur")
-            for gate in ("author-acceptance", "outer-isolation", "external-restore"):
-                cmd.add_argument("--" + gate, type=Path)
+    for command in ("export-cases", "link", "verify", "report", "preflight"):
+        _study_arguments(commands.add_parser(command), command)
     return parser
 
 
@@ -321,6 +443,10 @@ def _run_command(args: argparse.Namespace) -> None:
         print(json.dumps(value, ensure_ascii=True))
     elif args.command == "verify":
         print(json.dumps(verify_study(plan, _read_json(args.evidence), args.campaigns)))
+    elif args.command == "report":
+        value = study_report(plan, _read_json(args.evidence), args.campaigns, reviews=args.reviews)
+        _new_output(args.output, value, [args.plan, args.evidence, *args.campaigns])
+        print(json.dumps({"report": str(args.output), "recorded_runs": value["recorded_runs"]}))
     else:
         records = {key: getattr(args, key) for key in ("author_acceptance", "outer_isolation", "external_restore") if getattr(args, key)}
         print(json.dumps(preflight(plan, already_spent_eur=args.already_spent_eur, records=records), indent=2))

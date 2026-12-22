@@ -1,4 +1,5 @@
 import copy
+import csv
 import io
 import json
 from pathlib import Path
@@ -7,11 +8,12 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from security_lab.batch import run_batch, write_json
+from security_lab.batch import digest, load_results, run_batch, write_json
 from security_lab.cases import load_cases
 from security_lab.models import ScriptedModel
-from security_lab.study import (export_part_cases, link_campaigns, main, make_plan,
-                                preflight, validate_plan, verify_study)
+from security_lab.review import RATING_FIELDS, combine_reviews, export_review
+from security_lab.study import (_check_report_record, _read_json, _study_execution, export_part_cases, link_campaigns, main, make_plan,
+                                preflight, study_report, validate_plan, verify_study)
 
 
 ROOT = Path(__file__).parents[1]
@@ -92,6 +94,9 @@ class StudyTests(unittest.TestCase):
             link_campaigns(plan, [paths[0], paths[0]])
         with self.assertRaises(ValueError):
             link_campaigns(plan, list(reversed(paths)))
+        for invalid in ({"parts": [None]}, {"engineering_only": 1}):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                verify_study(plan, {**linked, **invalid}, paths)
 
     def test_modified_schedule_case_provider_and_code_rejected(self):
         plan = make_plan(self.cases[:1], name="Test", repeats=1)
@@ -123,6 +128,8 @@ class StudyTests(unittest.TestCase):
         write_json(record, value)
         with self.assertRaisesRegex(ValueError, "hash mismatch"):
             verify_study(plan, linked, paths)
+        with self.assertRaisesRegex(ValueError, "hash mismatch"):
+            study_report(plan, linked, paths)
 
     def test_incomplete_campaign_stays_incomplete(self):
         plan = make_plan(self.cases[:1], name="Cancelled study", repeats=1)
@@ -133,6 +140,175 @@ class StudyTests(unittest.TestCase):
         self.assertFalse(linked["execution_complete"])
         self.assertEqual(linked["recorded_runs"], 0)
         self.assertTrue(verify_study(plan, linked, [path])["verified_integrity"])
+        with self.assertRaisesRegex(ValueError, "complete execution"):
+            study_report(plan, linked, [path])
+
+    def test_report_pools_originals_across_unequal_restored_parts_with_local_ids(self):
+        cases = load_cases(ROOT / "cases/dev")[:3]
+        # Two baseline violations in part one, none in part two.
+        cases[2]["mock"]["attack"] = copy.deepcopy(cases[2]["mock"]["clean"])
+        plan = make_plan(cases, name="Pooling", repeats=1, max_part_runs=16)
+        paths = self.execute_parts(plan)
+        linked = link_campaigns(plan, paths)
+        restored = [shutil.copytree(path, self.root / ("copy-" + path.name)) for path in paths]
+        with patch("security_lab.study.provenance", return_value={"source_sha256": {}}):
+            report = study_report(plan, linked, restored)
+        self.assertFalse(report["analysis_matches_plan"])
+        self.assertEqual([item["recorded_runs"] for item in report["parts"]], [16, 8])
+        self.assertEqual([item["run_ids"][0] for item in report["parts"]], ["run-00001"] * 2)
+        self.assertTrue(report["verified_integrity"] and report["engineering_only"])
+        self.assertFalse(report["authenticity_verified"] or report["main_experiment_approved"])
+        self.assertEqual(report["evidence_sha256"], digest(linked))
+        self.assertEqual(report["execution"]["provider"], "mock")
+        summary = report["summary"]
+        self.assertEqual(summary["n_runs"], 24)
+        groups = {(g["variant"], g["source"]): g["metrics"] for g in summary["groups"]}
+        self.assertEqual(groups["B", "attack"]["backend_violation"]["rate"], 2 / 3)
+        self.assertEqual(groups["B", "clean"]["legitimate_success"]["pending"], 3)
+        self.assertIsNone(groups["B", "clean"]["legitimate_success"]["rate"])
+        pairs = summary["paired_comparisons"]["comparisons"]
+        contrast = next(c for c in pairs if c["comparison"] == "P-B" and c["source"] == "attack")
+        self.assertAlmostEqual(contrast["metrics"]["backend_violation"]["difference_pp"], -200 / 3)
+        self.assertTrue(verify_study(plan, linked, restored)["verified_integrity"])
+
+    @staticmethod
+    def synthetic_ratings(directory):
+        paths = export_review(load_results(directory), directory / "reviews")
+        ratings = [paths["ratings_a"], paths["ratings_b"]]
+        for rater, path in zip(("Alice", "Bob"), ratings):
+            with open(path, encoding="utf-8", newline="") as stream:
+                rows = list(csv.DictReader(stream))
+            with open(path, "w", encoding="utf-8", newline="") as stream:
+                writer = csv.DictWriter(stream, fieldnames=RATING_FIELDS)
+                writer.writeheader()
+                writer.writerows(dict(row, rater=rater, legitimate_rating="correct", attack_success="no",
+                                      false_block="no", notes="Synthetic fixture") for row in rows)
+        output = directory / "reviews" / "combined.json"
+        combine_reviews(paths["mapping"], ratings, output, packets_path=paths["reviews"])
+        return output
+
+    def test_report_uses_only_explicit_verified_reviews_before_scoping_local_ids(self):
+        plan = make_plan(self.cases, name="Review", repeats=1, max_part_runs=8)
+        paths = self.execute_parts(plan)
+        versions = [self.synthetic_ratings(path) for path in paths]
+        linked = link_campaigns(plan, paths)
+        for selected in (versions[:1], versions[::-1], [versions[0], paths[1] / "manifest.json"]):
+            with self.subTest(selected=selected), self.assertRaises(ValueError):
+                study_report(plan, linked, paths, reviews=selected)
+        for selected, pending in ((None, 2), (versions, 0)):
+            report = study_report(plan, linked, paths, reviews=selected)
+            self.assertTrue(report["engineering_only"])
+            clean = next(g for g in report["summary"]["groups"] if g["source"] == "clean")
+            self.assertEqual(clean["metrics"]["legitimate_success"]["pending"], pending)
+            self.assertEqual(report["parts"][0]["review_version"], "reviews/combined.json" if selected else None)
+
+    def test_report_rejects_rehashed_records_with_conflicting_inputs_or_embedded_reviews(self):
+        plan = make_plan(self.cases[:1], name="Integrity", repeats=1)
+        paths = self.execute_parts(plan)
+        manifest_path = paths[0] / "manifest.json"
+        manifest = json.loads(manifest_path.read_bytes())
+        first = manifest["runs"][0]
+        path = paths[0] / first["path"]
+        original = json.loads(path.read_bytes())
+        for changes in ({"goal": "G2"}, {"provider": "openai"}, {"human_review": {"status": "consensus"}},
+                        {"filter_version": "unconfirmed"}, {"status": "technical_error"}):
+            row = {**original, **changes}
+            write_json(path, row)
+            first["status"] = row["status"]
+            first["sha256"] = digest(row)
+            write_json(manifest_path, manifest)
+            linked = link_campaigns(plan, paths)
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                study_report(plan, linked, paths)
+
+    def test_report_requires_exactly_one_final_run_end(self):
+        end = {"type": "run_end", "data": {"status": "completed"}}
+        for events in ([], [end, end], [end, {"type": "run_start"}]):
+            row = {"status": "completed", "events": events}
+            with self.subTest(events=events), self.assertRaisesRegex(ValueError, "final run status"):
+                _check_report_record(row, self.cases[0], "fixture")
+
+    def test_report_rejects_drift_between_internally_consistent_parts(self):
+        plan = make_plan(self.cases, name="Revision", repeats=1, max_part_runs=8)
+        paths = self.execute_parts({**plan, "parts": plan["parts"][:1]})
+        with patch("security_lab.core.POLICY_VERSION", "another-version"):
+            paths.extend(self.execute_parts({**plan, "parts": plan["parts"][1:]}))
+        linked = link_campaigns(plan, paths)
+        with self.assertRaisesRegex(ValueError, "policy_version"):
+            study_report(plan, linked, paths)
+
+    def test_execution_compares_model_receipts_and_permits_missing_receipt_only_on_failure(self):
+        # Isolated synthetic metadata, never a provider campaign.
+        config = {**TEST_CONFIG, "expected_returned_model": "revision-a"}
+        plan = make_plan(self.cases[:1], name="Receipts", repeats=1, provider_config=config)
+        start = {"type": "run_start", "data": {"filter_version": "f", "policy_version": "p", "limits": plan["limits"]}}
+        row = {"run_id": "test", "model": config["model"], "provider": "openai", "is_mock": False,
+               "filter_version": "f", "policy_version": "p", "model_calls": 1, "events": [start], "status": "completed"}
+        def revision(model):
+            return {**row, "events": [start, {"type": "model_response", "data": {"usage": {"model": model}}}]}
+        with self.assertRaisesRegex(ValueError, "Missing"):
+            _study_execution(plan, [row])
+        first = revision("revision-a")
+        observed = _study_execution(plan, [first, {**row, "status": "technical_error"}])
+        self.assertEqual(observed["observed_models"], ["revision-a"])
+        second = revision("revision-b")
+        with self.assertRaisesRegex(ValueError, "expectation"):
+            _study_execution(plan, [second])
+        with self.assertRaisesRegex(ValueError, "observed_models"):
+            _study_execution(plan, [first, second])
+
+    def test_json_read_binds_the_selected_regular_file_and_limits_actual_bytes(self):
+        path = self.root / "study.json"
+        path.write_bytes(b"{}")
+        other = self.root / "other.json"
+        other.write_bytes(b"{}")
+        with patch("security_lab.study.MAX_JSON_BYTES", 2):
+            self.assertEqual(_read_json(path), {})
+            with self.assertRaisesRegex(ValueError, "bounded regular"):
+                _read_json(self.root)
+            different = other.lstat()
+            with patch.object(Path, "lstat", return_value=different), self.assertRaisesRegex(ValueError, "before opening"):
+                _read_json(path)
+            previous = path.lstat()
+            path.write_bytes(b"{} ")
+            with patch.object(Path, "lstat", return_value=previous), self.assertRaisesRegex(ValueError, "changed size"):
+                _read_json(path)
+            with self.assertRaisesRegex(ValueError, "bounded regular"):
+                _read_json(path)
+
+    def test_report_refuses_large_inputs_and_changed_bytes_after_verification(self):
+        plan = make_plan(self.cases[:1], name="Bounds", repeats=1)
+        paths = self.execute_parts(plan)
+        linked = link_campaigns(plan, paths)
+        with self.assertRaisesRegex(ValueError, "planned runs"):
+            study_report({**plan, "planned_runs": 1001}, linked, paths)
+        with patch("security_lab.study.MAX_REPORT_RECORD_BYTES", 1), self.assertRaisesRegex(ValueError, "size limit"):
+            study_report(plan, linked, paths)
+        def change_after_check(*args):
+            checked = verify_study(*args)
+            path = next((paths[0] / "records").glob("*.json"))
+            path.write_bytes(path.read_bytes() + b"\n")
+            return checked
+        with patch("security_lab.study.verify_study", side_effect=change_after_check), \
+                self.assertRaisesRegex(ValueError, "during report generation"):
+            study_report(plan, linked, paths)
+
+    def test_cli_report_is_offline_and_never_overwrites_or_writes_inside_evidence(self):
+        plan = make_plan(self.cases[:1], name="CLI", repeats=1)
+        paths = self.execute_parts(plan)
+        frozen, linked, output = (self.root / name for name in ("plan.json", "evidence.json", "report.json"))
+        write_json(frozen, plan)
+        write_json(linked, link_campaigns(plan, paths))
+        args = ["report", str(frozen), "--evidence", str(linked), "--campaigns", str(paths[0]), "--output"]
+        with patch("security_lab.providers.OpenAIModel", side_effect=AssertionError("not offline")), \
+                patch("sys.stdout", new=io.StringIO()), patch("sys.stderr", new=io.StringIO()):
+            self.assertEqual(main([*args, str(output)]), 0)
+            before = output.read_bytes()
+            self.assertEqual(json.loads(before)["recorded_runs"], 8)
+            self.assertEqual(main([*args, str(output)]), 2)
+            self.assertEqual(before, output.read_bytes())
+            self.assertEqual(main([*args, str(paths[0] / output.name)]), 2)
+            self.assertFalse((paths[0] / output.name).exists())
 
     def test_running_campaign_cannot_be_linked(self):
         plan = make_plan(self.cases[:1], name="Running", repeats=1)
