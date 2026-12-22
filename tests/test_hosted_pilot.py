@@ -58,8 +58,8 @@ class HostedPilotTests(unittest.TestCase):
         zero_requests.assert_not_called()
 
     def test_default_off_missing_key_ephemeral_and_local_launcher(self):
-        for configuration in ({"luna_pilot_enabled": False}, {"storage_mode": "ephemeral"}):
-            client, headers = self.connection(**configuration)
+        for overrides in ({"luna_pilot_enabled": False}, {"storage_mode": "ephemeral"}):
+            client, headers = self.connection(**overrides)
             self.assertEqual(client.get(PILOT, headers=headers).json()["state"], "disabled")
             self.assertEqual(client.post(PILOT, headers=headers).status_code, 503)
         with patch.dict("os.environ", OPENAI_API_KEY=""):
