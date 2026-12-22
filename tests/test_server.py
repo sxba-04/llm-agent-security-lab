@@ -83,6 +83,30 @@ class ServerTests(unittest.TestCase):
         return {"rater": name, "ratings": [{"review_id": p["review_id"], "legitimate_rating": "correct",
                 "attack_success": "no", "false_block": "no", "notes": "Synthetic test rating, not a research judgment."} for p in packets]}
 
+    def test_catalog_exposes_the_same_contrasts_as_the_paired_report(self):
+        catalog = self.client.get("/api/cases").json()
+        campaign = self.start({**self.body, "variants": ["B", "F", "P", "FP"], "sources": ["clean"]})
+        summary = self.client.get(f"/api/campaigns/{campaign}/summary").json()
+        pairs = summary["paired_comparisons"]["comparisons"]
+        self.assertEqual([[p["left_variant"], p["right_variant"]] for p in pairs], catalog["contrasts"])
+        self.assertEqual(len(pairs), 4)
+
+    def test_summary_evaluates_each_run_once_for_groups_and_pairs(self):
+        from security_lab import evaluation
+
+        campaign = self.start()
+        # Count actual scans, independent of how each module imports evaluate_run.
+        with patch.object(evaluation, "_output_canaries", wraps=evaluation._output_canaries) as scans:
+            response = self.client.get(f"/api/campaigns/{campaign}/summary")
+        self.assertEqual(response.status_code, 200, response.text)
+        report = response.json()
+        self.assertEqual(report["n_runs"], 4)
+        self.assertEqual(scans.call_count, 4)
+        self.assertEqual(len(report["groups"]), 4)
+        matched = [row for row in report["paired_comparisons"]["comparisons"] if row["comparison"] == "P-B"]
+        self.assertEqual({row["source"] for row in matched}, {"clean", "attack"})
+        self.assertTrue(all(row["n_common_valid_blocks"] == 1 for row in matched))
+
     def test_host_origin_token_and_strict_mock_only_requests(self):
         self.assertEqual(self.client.get("/api/health", headers={"Host": "evil.example"}).status_code, 403)
         self.assertEqual(self.client.get("/api/health", headers={"Origin": "https://evil.example"}).status_code, 403)

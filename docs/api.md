@@ -2,6 +2,10 @@
 
 Das Labor startet standardmäßig mit einem lokalen Testmodell. Am 19. November 2026 wurden der einmalige A17-Pilot und die saubere B-Serie abgeschlossen. Die folgenden Startanweisungen dokumentieren die Voraussetzungen dieser Versuche. Die [nächste Vergleichsstufe](comparison-readiness.md) benötigt eine eigene Entscheidung.
 
+## Versuchsplan in der Werkbank
+
+`GET /api/cases` liefert neben den Fällen unter `contrasts` die geordneten Variantenpaare der gemeinsamen Auswertung. Der erste Eintrag ist die linke Seite der Differenz. Die Vorschau zählt pro ausgewähltem Paar Fälle × Quellen × Wiederholungen. Erst die Auswertung prüft anhand der gespeicherten Läufe, ob die Bedingungen übereinstimmen und eine Bewertung vorliegt. Bei einem älteren Backend ohne `contrasts` zeigt die Vorschau nur den Umfang.
+
 ## Zugang vor einer neuen Serie prüfen
 
 1. Im richtigen Anbieterprojekt den zugeordneten Dienstaccount, den Status des Schlüssels und gegebenenfalls das Ablaufdatum prüfen. Guthaben und Nutzungsgrenzen getrennt kontrollieren. Warnungen zum Abrechnungszeitraum oder zum Guthaben belegen für sich keinen Schlüsselablauf.

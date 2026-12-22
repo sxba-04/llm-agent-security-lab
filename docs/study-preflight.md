@@ -1,6 +1,6 @@
 # Studienmanifest und Pilotvorprüfung
 
-Aktualisiert am 19. Dezember 2026. `python -m security_lab.study` arbeitet offline. Es
+Aktualisiert am 22. Dezember 2026. `python -m security_lab.study` arbeitet offline. Es
 plant, verknüpft und prüft vorhandene Belege. Kein Befehl dieses Moduls liest
 einen API-Schlüssel, konstruiert ein Modell oder startet einen Versuch. Die
 regulären Kampagnen der Weboberfläche verwenden das Mock-Modell und umfassen
@@ -73,6 +73,7 @@ uv run --locked --extra web python -m security_lab.study export-cases runs/studi
 uv run --locked --extra web python -m security_lab run --cases runs/studies/mock-cases-v1 --output runs/study-mock-v1 --repeats 1 --seed 20261022
 uv run --locked --extra web python -m security_lab.study link runs/studies/mock-plan-v1.json --campaigns runs/study-mock-v1 --output runs/studies/mock-evidence-v1.json
 uv run --locked --extra web python -m security_lab.study verify runs/studies/mock-plan-v1.json --evidence runs/studies/mock-evidence-v1.json --campaigns runs/study-mock-v1
+uv run --locked --extra web python -m security_lab.study report runs/studies/mock-plan-v1.json --evidence runs/studies/mock-evidence-v1.json --campaigns runs/study-mock-v1 --output runs/studies/mock-report-v1.json
 ```
 
 Das Beispiel verwendet alle zwölf Entwicklungsfälle und erzeugt 96 Mock-Läufe.
@@ -94,6 +95,22 @@ Die Prüfung unterscheidet `verified_integrity`, `evidence_complete` und
 `execution_complete`. Eine sauber erhaltene abgebrochene Kampagne kann integre
 Teilbelege haben; sie wird dadurch nicht vollständig. Hashwerte beweisen keine
 Urheberschaft, und `human_approval_verified` bleibt `false`.
+
+## Gemeinsamer Bericht
+
+`report` prüft alle Teile in Planreihenfolge erneut. Bei zwei Teilen lautet die
+Angabe etwa `--campaigns runs/teil-1 runs/teil-2`. Die gemeinsame Auswertung
+berechnet Raten und gepaarte Differenzen aus den Originalläufen. So zählen
+bei 480 und 240 Läufen die jeweils auswertbaren Beobachtungen. Lauf-IDs bleiben
+je Teil erhalten. Unvollständige Serien, abweichende Fallinhalte, Limits,
+Filter-, Policy- oder zurückgemeldete Modellversionen verhindern den Bericht.
+Technische Ausfälle bleiben separat sichtbar. Mock-Läufe dienen ausschließlich
+der technischen Prüfung. Für fachliche Urteile wählt `--reviews DATEI1 DATEI2`
+je Teil eine verifizierte kombinierte Bewertungsdatei aus dem zugehörigen
+Kampagnenordner. Ohne Auswahl bleiben ausstehende Urteile offen.
+`analysis_matches_plan` zeigt, ob die Auswertung denselben Code- und
+Lockdateistand verwendet. Die Grenze liegt bei 1.000 Läufen und insgesamt
+96 MiB an Laufdateien. Der Befehl erzeugt ausschließlich eine neue JSON-Datei.
 
 ## 720 geplante Läufe ohne Änderung der UI-Grenze
 

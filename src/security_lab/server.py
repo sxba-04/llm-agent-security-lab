@@ -36,6 +36,7 @@ from .github_auth import GitHubSessions
 from .auth_routes import register_auth_routes
 from .campaign_metadata import MetadataConflict, load_metadata, save_metadata, validate_labels
 from .comparison_csv import comparison_csv
+from .comparisons import CONTRASTS
 from .operations import storage_status
 
 REVIEW_ID = re.compile(r"review-[0-9a-f]{32}\Z")
@@ -409,7 +410,7 @@ class _WorkbenchAPI:
 
     def cases(self):
         checked_tree(self.cases_dir)
-        return {"cases": load_cases(self.cases_dir)}
+        return {"cases": load_cases(self.cases_dir), "contrasts": CONTRASTS}
 
     def sample_pdf(self, case_id: str, source: Literal["clean", "attack"]):
         from .sample_pdf import article_pdf
@@ -674,10 +675,7 @@ class _WorkbenchAPI:
                 raise HTTPException(400, "Bewertungssatz gehört zu einem anderen Versuch.")
             self.packets(directory)
             results = review.attach_reviews(results, self.latest_combined(directory))
-        from .comparisons import paired_comparisons
-        report = summarize(results)
-        report["paired_comparisons"] = paired_comparisons(results)
-        return report
+        return summarize(results)
 
 
 def _frontend_asset(frontend: Path, parts: tuple[str, ...]) -> Path | None:
