@@ -131,13 +131,29 @@ def _transmit(child, packet, deadline):
     return data, child.wait(timeout=_remaining(deadline)) == 0
 
 
-def _decode(raw, complete):
+def _screen_body(raw, key):
+    """Never retain an echo, even in a partial body or a duplicate JSON member."""
+    credential = key.encode("ascii")
+    # Credentials are printable ASCII. Normalize their possible JSON escapes
+    # before keeping any raw bytes, including those from failed HTTP writes.
+    def unescape(match):
+        return match[2] or bytes([int(match[1], 16)])
+
+    if credential in raw or (b"\\" in raw and credential in re.sub(
+            rb'\\(?:u00([0-9a-fA-F]{2})|(["\\/]))', unescape, raw)):
+        raise ModelError("Discarded sensitive provider output")
+
+
+def _decode(raw, complete, key):
+    _screen_body(raw, key)
     if not complete or len(raw) > MAX_RESPONSE_BYTES:
         raise _received_body_error(raw, incomplete=not complete, truncated=len(raw) > MAX_RESPONSE_BYTES)
     try:
         value = json.loads(raw.decode("utf-8"))
     except (ValueError, RecursionError):
         raise _received_body_error(raw) from None
+    if key in json.dumps(value, ensure_ascii=False):
+        raise ModelError("Discarded sensitive decoded output")
     if not isinstance(value, dict):
         raise ReceivedResponseError(_response_evidence(value))
     return value
@@ -180,17 +196,13 @@ class PilotSender:
         try:
             self._record(label + ".http.json", {"http_status": int(status), "complete": complete})
         except (ValueError, OSError):
-            if status == b"200" and key.encode() not in raw:
+            if status == b"200":
+                _screen_body(raw, key)
                 raise _received_body_error(raw, incomplete=not complete, truncated=len(raw) > MAX_RESPONSE_BYTES) from None
             raise
         if status != b"200":
             raise ModelError(f"Pilot HTTP {int(status)}; no retry")
-        if key.encode() in raw:
-            raise ModelError("Discarded sensitive provider output")
-        value = _decode(raw, complete)
-        if key in json.dumps(value, ensure_ascii=False):
-            raise ModelError("Discarded sensitive decoded output")
-        return value
+        return _decode(raw, complete, key)
 
     def probe(self, api_key: str) -> dict:
         if self._probed:

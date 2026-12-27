@@ -130,7 +130,30 @@ class SenderTests(unittest.TestCase):
         self.assertEqual(usage["accounting"], "reservation_retained")
         for raw in (b"[]", b"invalid", b"a" * (sender.MAX_RESPONSE_BYTES + 1)):
             with self.assertRaises(ReceivedResponseError):
-                sender._decode(raw, True)
+                sender._decode(raw, True, TOKEN)
+
+    def test_escaped_echo_cannot_reach_decoded_or_raw_error_evidence(self):
+        escaped = b"\\u0066" + TOKEN[1:].encode()
+        for raw in (b'["' + escaped + b'"]', b'"' + escaped + b'"',
+                    b'{"a":"' + escaped + b'","a":null}', b'{"' + escaped + b'":null}',
+                    b'{"nested":[{"text":"' + escaped + b'"}]}', b'{"partial":"' + escaped):
+            for complete in (True, False):
+                with self.subTest(complete=complete), self.assertRaises(ModelError) as failure:
+                    sender._decode(raw, complete, TOKEN)
+                self.assertNotIsInstance(failure.exception, ReceivedResponseError)
+                self.assertNotIn(TOKEN, str(failure.exception))
+        with (patch.object(sender, "_start"), patch.object(sender, "_read", return_value=json.dumps(REPORT)),
+              patch.object(sender, "_transmit", return_value=(b'200\n["' + escaped + b'"]', True)),
+              patch.object(self.sender, "_record", side_effect=[None, OSError("no space")]),
+              self.assertRaises(ModelError) as failure):
+            self.sender._exchange(TOKEN, probe=False)
+        self.assertNotIsInstance(failure.exception, ReceivedResponseError)
+        self.assertNotIn(TOKEN, str(failure.exception))
+
+    def test_non_object_without_echo_remains_available_as_evidence(self):
+        with self.assertRaises(ReceivedResponseError) as failure:
+            sender._decode(b'["unrelated\\u0020value"]', True, TOKEN)
+        self.assertEqual(failure.exception.usage["raw_response"], ["unrelated value"])
 
     def test_sender_start_never_receives_ambient_secrets(self):
         with (patch.object(sender.isolation, "sender_environment", return_value={"LC_ALL": "C"}),
