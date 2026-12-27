@@ -4,6 +4,8 @@ Für die Studienarbeit wählen wir eine **private Debian-13-VM auf einem dauerha
 
 Für die synthetischen Belege ist der private Projektordner „Studienarbeit“ in der ChatGPT-Dateibibliothek der zweite Speicherort. Vor der Bestätigung der letzten Sicherung muss eine neu abgerufene Kopie vollständig wiederherstellbar sein. Die Referenzsumme wird außerhalb dieser Datei aufbewahrt. Der Testordner des Entwicklungsrechners ist entbehrlich. Der dauerhafte Rechner muss dem Team auch nach Ende einer Sitzung zur Verfügung stehen.
 
+Die spätere [laufende Sicherung mit vollständigen Laufakten](live-recovery.md) erweitert den Gast um zwei zusätzliche Startmodi. Das folgende Beispiel und seine Prüfsummen gehören zur ursprünglichen Buchungsprobe. Ein neu gebautes Abbild erhält eine eigene Prüfsumme.
+
 ## Was die Probe prüft
 
 1. **Start und Isolation.** Der Gast erhält nur die neue Testplatte, eine serielle Verbindung zum Prüfprogramm und die Loopback-Schnittstelle. Weder Netzwerkadapter noch freigegebene Hostverzeichnisse oder Zugangsdaten werden eingebunden. Der Gast prüft die Gerätezuordnung von `/dev/vda`, ext4, die Mountoptionen und UID 1000. Ein eigener Referenzprozess durchläuft die [14 Isolationsprüfungen](study-preflight.md). Ein separater lokaler Socket-Test prüft seccomp. Übersprungene Prüfungen brechen die Probe ab.

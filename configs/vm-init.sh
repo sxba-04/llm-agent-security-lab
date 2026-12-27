@@ -19,14 +19,20 @@ busybox ip link set lo up
 /sbin/ldconfig
 busybox chmod 1777 /tmp
 case " $(busybox cat /proc/cmdline) " in
-    *" lab=capture "*)
+    *" lab="*" lab="*) exit 2 ;;
+    *" lab=capture "*) module=analysis.vm_guest; op=capture ;;
+    *" lab=inspect "*) module=analysis.vm_guest; op=inspect ;;
+    *" lab=live-capture "*) module=analysis.live_guest; op=capture ;;
+    *" lab=live-inspect "*) module=analysis.live_guest; op=inspect ;;
+    *) exit 2 ;;
+esac
+case "$op" in
+    capture)
         busybox mount -t ext4 -o nodev,nosuid,noexec /dev/vda /data
         busybox mkdir -m 700 /data/lab
-        busybox chown 1000:1000 /data/lab
-        op=capture ;;
-    *" lab=inspect "*)
-        busybox mount -t ext4 -o ro,nodev,nosuid,noexec /dev/vda /data
-        op=inspect ;;
+        busybox chown 1000:1000 /data/lab ;;
+    inspect)
+        busybox mount -t ext4 -o ro,nodev,nosuid,noexec /dev/vda /data ;;
     *) exit 2 ;;
 esac
 cd /lab
@@ -35,6 +41,6 @@ import os, sys
 os.setgroups([])
 os.setgid(1000)
 os.setuid(1000)
-os.execve("/usr/bin/python3", ["python3", "-B", "-S", "-m", "analysis.vm_guest", sys.argv[1]],
+os.execve("/usr/bin/python3", ["python3", "-B", "-S", "-m", sys.argv[1], sys.argv[2]],
           {"PATH":"/usr/bin:/bin", "PYTHONPATH":"/lab/src", "LC_ALL":"C", "HOME":"/tmp"})
-' "$op" </dev/ttyS0 >/dev/ttyS0 2>&1
+' "$module" "$op" </dev/ttyS0 >/dev/ttyS0 2>&1

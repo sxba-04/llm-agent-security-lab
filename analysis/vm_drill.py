@@ -59,7 +59,7 @@ def _disk(directory):
 
 
 def _command(image, mode):
-    if mode not in ("capture", "inspect"):
+    if mode not in ("capture", "inspect", "live-capture", "live-inspect"):
         raise ValueError("Unexpected VM mode")
     return [_tool("qemu-system-x86_64"), "-nodefaults", "-machine", "pc,accel=tcg", "-cpu", "max",
             "-smp", "2", "-m", "512", "-nic", "none", "-display", "none", "-monitor", "none",

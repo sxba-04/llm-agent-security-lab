@@ -25,7 +25,7 @@ GUEST_FILES = (
     "scripts/check_worker_isolation.py", "scripts/check_sender_isolation.py",
     "tests/test_sender_isolation.py", "analysis/recovery_archive.py",
     "analysis/recovery_drill.py", "analysis/recovery_worker.py", "analysis/series_archive.py",
-    "analysis/series_worker.py", "analysis/vm_guest.py",
+    "analysis/series_worker.py", "analysis/vm_guest.py", "analysis/live_runs.py", "analysis/live_guest.py",
 )
 
 
