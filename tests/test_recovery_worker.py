@@ -45,8 +45,9 @@ class RecoveryWorkerTests(unittest.TestCase):
                 self.assertEqual([e["state"] for e in entries.values()], [state] if state else [])
                 if entries:
                     # Check the durable ledger using a new instance with no in-memory claim.
+                    ledger = BudgetLedger(path / "budget.json")
                     with self.assertRaises(BudgetExceeded):
-                        BudgetLedger(path / "budget.json").review_study("0.01", study_plan_sha256=worker.PLAN_SHA256)
+                        ledger.review_study("0.01", study_plan_sha256=worker.PLAN_SHA256)
 
     def test_input_cannot_resume_a_paused_worker_and_another_stage_cannot_reuse_it(self):
         path = self.root / "claimed"

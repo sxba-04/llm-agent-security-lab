@@ -83,8 +83,9 @@ class RecoveryArchiveTests(unittest.TestCase):
             obj["files"] = files
             raw = json.dumps(obj).encode()
             self.archive.write_bytes(raw)
+            checksum = hashlib.sha256(raw).hexdigest()
             with self.subTest(case=index), self.assertRaises(ValueError):
-                archive.restore(self.archive, self.target, hashlib.sha256(raw).hexdigest())
+                archive.restore(self.archive, self.target, checksum)
             self.assertFalse(self.target.exists())
         self.assertFalse((self.root / "outside.json").exists())
 

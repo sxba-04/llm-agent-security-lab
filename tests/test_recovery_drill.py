@@ -53,8 +53,9 @@ class RecoveryDrillTests(unittest.TestCase):
         report["checkpoints"][1]["receipts"] = 1
         raw = json.dumps(report).encode()
         (self.backup / "recovery.json").write_bytes(raw)
+        changed_checksum = hashlib.sha256(raw).hexdigest()
         with self.assertRaisesRegex(ValueError, "disagrees"):
-            drill.verify(self.backup, self.root / "changed", hashlib.sha256(raw).hexdigest())
+            drill.verify(self.backup, self.root / "changed", changed_checksum)
 
     def test_ledger_send_and_receipt_must_describe_the_same_request(self):
         drill._interrupt(self.source, "receipt")

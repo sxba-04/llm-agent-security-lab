@@ -27,7 +27,7 @@ Für den Abgleich zählen das damalige Anbieterprojekt, der Pilotschlüssel und 
 
 Am 27. Dezember 2026 wurde unter Windows je ein eigener Python-Prozess an fünf festgelegten Stellen beendet. Bei allen fünf Proben stimmten die wiederhergestellten Dateien bytegenau mit den gesicherten Originalen überein. Alle zehn Startversuche im jeweiligen Original und in seiner Kopie wurden abgewiesen. Eine weitere Wiederherstellung anhand der getrennten Prüfsumme kam ohne Aufgabenprozess aus. Die Probe nutzte ausschließlich erfundene Antworten und Testpreise. Sie zeigt, dass eine offene Buchung sowohl vor als auch nach dem simulierten Versand bestehen kann. Für Reservierung 99 ergibt sich daraus kein Nachweis über den tatsächlichen Versand.
 
-Die Sicherung erfolgte in einem getrennten lokalen Ordner. Ein Ausfall des Rechners oder des Speichermediums und die lückenlose Sicherung des gesamten Versuchs sind damit weiterhin ungeprüft.
+Nach dem lokalen Test wurde das fertige Probenpaket extern gespeichert, erneut abgerufen und mit der [getrennt festgehaltenen Prüfsumme](https://github.com/sxba-04/llm-agent-security-lab/pull/80) wiederhergestellt. Alle 14 Dateien der fünf Zustände stimmten bytegenau mit den ursprünglichen Probedaten überein. Ein Ausfall des Rechners oder des Speichermediums während einer laufenden Serie und die lückenlose Sicherung des gesamten Versuchs sind weiterhin ungeprüft.
 
 ## Kostenplanung
 
