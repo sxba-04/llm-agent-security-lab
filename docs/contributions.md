@@ -4,6 +4,8 @@ Für die aktuelle Planung siehe [Studienstand](studienstand.md). Frühe Einträg
 
 ## 27. Dezember 2026
 
+Bei der [Nachprüfung auf Ubuntu](https://github.com/sxba-04/llm-agent-security-lab/actions/runs/52148594286/job/161253986486) trat ein Schreibfehler an der Eingabepipe auf. Codex reproduzierte den zeitabhängigen Effekt mit einem synthetischen Prozess und ergänzte nach unabhängiger KI-Prüfung die [Vorprüfung](github-actions.md) beider Linux-Integrationstests. Der genaue Auslöser auf dem damaligen Runner bleibt offen. Das Prüfsystem des Entwicklungspiloten und die 14 Isolationskriterien blieben unverändert.
+
 Codex prüfte die [Eignung von Render](render-eignung.md) am laufenden Webdienst und mit parallelen KI-Beiträgen zu Isolation, Sicherung und lokaler Größenprüfung. Zwei lokale Simulationen mit Entwicklungskopien und ein Grenztest des Archivformats lieferten technische Befunde. Beim Test eines Prozessabbruchs stellte Codex die Übergabe der Bereitschaftsmeldung auf atomare Veröffentlichung um. Der Webdienst, die Modellmessungen und die wissenschaftliche Bewertung blieben unverändert.
 
 Codex entwickelte die [private VM-Ausfallprobe](vm-ausfallprobe.md) mit parallelen KI-Beiträgen für Gast, Sicherung, Prüfprogramm und Tests. Eine unabhängige Gegenprüfung führte zu strengeren Prüfungen der Datenträgereinbindung, einheitlichen Dateirechten im Startabbild und einem getrennten Hardlink-Test. Codex führte den Gastabbruch und die Wiederherstellung mit synthetischen Daten durch. Die Messdaten, menschlichen Urteile und Kostenbuchungen der Studie blieben unberührt.
