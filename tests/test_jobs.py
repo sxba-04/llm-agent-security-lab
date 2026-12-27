@@ -173,7 +173,7 @@ class CampaignJobsTests(unittest.TestCase):
     def test_live_other_process_is_not_recovered_but_its_crash_is(self):
         ready = self.workspace.parent / "ready.json"
         script = r'''
-import json, sys, threading
+import sys, threading
 from pathlib import Path
 from security_lab import jobs as module
 from security_lab.cases import load_cases
@@ -183,7 +183,7 @@ def paused_run(*args, **kwargs):
     def progress(manifest):
         original(manifest)
         if manifest['completed_runs'] == 1:
-            Path(sys.argv[3]).write_text(json.dumps({'campaign_id': Path(args[1]).name}))
+            module.batch.write_json(Path(sys.argv[3]), {'campaign_id': Path(args[1]).name})
             threading.Event().wait(30)
     kwargs['on_progress'] = progress
     return real_run(*args, **kwargs)

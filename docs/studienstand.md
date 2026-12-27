@@ -4,7 +4,9 @@
 
 **Der Entwicklungspilot wurde während des 44. Laufs unterbrochen.** Die Basisaufgabe funktioniert grundsätzlich mit GPT-6 Luna. Wie gut die Schutzmaßnahmen wirken, bleibt offen.
 
-**Nächste Etappe** – Die [private Debian-VM](vm-ausfallprobe.md) auf dem dauerhaft verfügbaren Teamrechner installieren und die technische Abnahme dort wiederholen. Die Aufbewahrung über einen Neustart des Hosts, den tatsächlichen Anbieterkanal und die Sicherung vollständiger Laufdaten nachweisen. Den endgültigen Beleg für Reservierung 99 nachholen, sobald er vorliegt. Eine neue kostenpflichtige Serie bedarf einer eigenen Entscheidung.
+**Messort** – Die [Prüfung des Render-Webdienstes](render-eignung.md) bestätigte alle 15 historischen Dateiprüfsummen. Für die Hauptmessung fehlen die vollständige Trennung vom Webbetrieb, der geprüfte Anbieterkanal und die externe Sicherung im laufenden Versuch. Die Werkbank bleibt auf dem bisherigen Tarif.
+
+**Nächste Etappe** – Die vollständige Sicherung und Wiederherstellung einer synthetischen Messreihe auch oberhalb von 10.000 Dateien prüfen. Die [private Debian-VM](vm-ausfallprobe.md) anschließend auf einem dauerhaft verfügbaren Teamrechner installieren und die technische Abnahme dort wiederholen. Die Aufbewahrung über einen Neustart des Hosts und den tatsächlichen Anbieterkanal nachweisen. Den endgültigen Beleg für Reservierung 99 nachholen, sobald er vorliegt. Eine neue kostenpflichtige Serie bedarf einer eigenen Entscheidung.
 
 ## Stand des Entwicklungspiloten
 
