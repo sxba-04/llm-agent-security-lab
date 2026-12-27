@@ -302,8 +302,8 @@ class NamespacePrerequisiteTests(unittest.TestCase):
                     require_worker_namespaces()
             for code, reason in [(1, "Broken pipe"), (1, "unshare: launch failed"),
                                  (1, "unshare: failed to execute /usr/bin/true: Operation not permitted"), (2, denied), (1, denied + "\n" + denied)]:
+                run.return_value = subprocess.CompletedProcess([], code, stderr=reason)
                 with self.subTest(code=code, reason=reason), self.assertRaises(RuntimeError):
-                    run.return_value = subprocess.CompletedProcess([], code, stderr=reason)
                     require_worker_namespaces()
             run.side_effect = subprocess.TimeoutExpired("unshare", 5)
             with self.assertRaises(subprocess.TimeoutExpired):
