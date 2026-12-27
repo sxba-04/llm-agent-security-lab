@@ -59,7 +59,7 @@ it('pins the first usable report without adding a history entry or following new
   await screen.findByRole('article');
   expect(window.location.hash).toBe('#compare?id=synthetic');
   expect(window.history.state).toEqual(previous);
-  expect(window.history.length).toBe(length);
+  expect(window.history).toHaveLength(length);
   const newer = { ...campaign, campaign_id: 'newer' };
   view.updateCampaigns([newer, campaign]);
   expect(screen.getByLabelText('Versuch')).toHaveValue('synthetic');

@@ -35,7 +35,6 @@ h2 { font-weight: 600; letter-spacing: -.022em; }
 .page-heading p { font-size: 14px; }
 .breadcrumb { font-size: 13px; }
 .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0 0 22px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
-.stats-grid.partial { grid-template-columns: 1fr 1fr; }
 .stat-card { min-width: 0; padding: 20px 24px; }
 .stat-card + .stat-card { border-left: 1px solid var(--line); }
 .stat-card strong { display: block; font-size: 31px; letter-spacing: -.04em; font-weight: 560; line-height: 1.1; margin-top: 11px; }

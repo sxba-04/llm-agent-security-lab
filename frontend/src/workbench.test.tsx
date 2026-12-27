@@ -61,17 +61,26 @@ describe('explicit local experiment lifecycle', () => {
     render(<App />);
     await screen.findByText('Versuche werden geladen …');
     expect(screen.getByRole('heading', { name: 'Versuchsübersicht' })).toBeVisible();
-    expect(screen.queryByText('Gespeicherte Versuche')).not.toBeInTheDocument();
+    const saved = screen.getByText('Gespeicherte Versuche').closest('.stat-card');
+    const recorded = screen.getByText('Prüfbare Laufprotokolle').closest('.stat-card');
+    for (const card of [saved, recorded]) {
+      expect(card).toHaveTextContent('Wird geladen');
+      expect(card).not.toHaveTextContent('0');
+    }
     fail(new Error('Versuchsbestand nicht verfügbar'));
     await screen.findByRole('alert');
     expect(screen.queryByText('Noch keine Mock-Versuche')).not.toBeInTheDocument();
-    expect(screen.queryByText('Prüfbare Laufprotokolle')).not.toBeInTheDocument();
+    for (const card of [saved, recorded]) {
+      expect(card).toHaveTextContent('Nicht verfügbar');
+      expect(card).not.toHaveTextContent('0');
+    }
     expect(screen.getByRole('button', { name: 'Neuer Mock-Versuch' })).toBeEnabled();
     await user.click(screen.getByRole('button', { name: 'P · Nur Rechteprüfung' }));
     expect(screen.getByRole('heading', { name: 'Nur Rechteprüfung' })).toBeVisible();
     vi.stubGlobal('fetch', transport());
     await user.click(screen.getByRole('button', { name: 'Erneut versuchen' }));
     expect(await screen.findByText('Noch keine Mock-Versuche')).toBeVisible();
+    for (const card of [saved, recorded]) expect(card).toHaveTextContent('0');
   });
 
   it('explores each protection variant without modifying the workspace', async () => {

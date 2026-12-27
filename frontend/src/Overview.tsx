@@ -54,6 +54,14 @@ function RecentTrials({ campaigns }: Readonly<{ campaigns: Campaign[] }>) {
   </Panel>;
 }
 
+function Count({ value, loading }: Readonly<{ value?: number; loading: boolean }>) {
+  if (value !== undefined) return <strong>{value.toLocaleString('de-DE')}</strong>;
+  return <strong>
+    <span aria-hidden="true">{loading ? '…' : '–'}</span>
+    <span className="sr-only">{loading ? 'Wird geladen' : 'Nicht verfügbar'}</span>
+  </strong>;
+}
+
 export function Overview({ cases, campaigns, loading }: Readonly<{ cases: LabCase[]; campaigns?: Campaign[]; loading: boolean }>) {
   const running = campaigns?.filter(hasActiveWorker).length;
   const completed = campaigns?.filter(c => !isDamagedCampaign(c)).reduce((count, c) => count + c.completed_runs, 0);
@@ -68,9 +76,10 @@ export function Overview({ cases, campaigns, loading }: Readonly<{ cases: LabCas
       <div><h1>Versuchsübersicht</h1><p>{running ? `Aktive Versuche: ${running}` : 'Indirekte Prompt Injection in einem synthetischen Ticketsystem'}</p></div>
       <button className="button primary" onClick={() => navigate('campaigns', { new: '1' })}><Plus size={17} />Neuer Mock-Versuch</button>
     </div>
-    <div className={campaigns ? 'stats-grid' : 'stats-grid partial'}>{metrics.map(({ label, icon: Icon, value }) => value !== undefined &&
+    <div className="stats-grid">{metrics.map(({ label, icon: Icon, value }) =>
       <div key={label} className="stat-card">
-        <div className="stat-label"><Icon size={16} />{label}</div><strong>{value.toLocaleString('de-DE')}</strong>
+        <div className="stat-label"><Icon size={16} />{label}</div>
+        <Count value={value} loading={loading} />
       </div>)}</div>
     {campaigns?.some(isDamagedCampaign) && <output className="notice warning">
       <strong>Beschädigte Versuche ausgeschlossen</strong> · Die Zahl der prüfbaren Laufprotokolle enthält nur intakte Versuche.
