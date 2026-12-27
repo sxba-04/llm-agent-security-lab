@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { CampaignsPage, RunDetail } from './Campaigns';
 import type { RunRecord } from './types';
 
@@ -13,6 +14,43 @@ const record: RunRecord = {
 };
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+
+it('keeps the review action usable when the campaign list catches up between pointer down and click', async () => {
+  const user = userEvent.setup();
+  const campaign = { campaign_id: 'campaign-poll', created_at: '2026-11-06T10:00:00Z',
+    completed_runs: 1, planned_runs: 1, engineering_only: true, valid_evidence: true };
+  const page = (state: string) => <CampaignsPage cases={[]} campaigns={[{ ...campaign, state }]}
+    selected={campaign.campaign_id} showNew={false} onChange={vi.fn()} />;
+  let release!: (response: Response) => void;
+  const pending = new Promise<Response>(resolve => { release = resolve; });
+  let reads = 0;
+  const writes: string[] = [];
+  vi.stubGlobal('fetch', vi.fn(async (path: string, options: RequestInit) => {
+    if (options.method === 'POST') {
+      writes.push(path);
+      return Response.json({ detail: 'Synthetic review conflict' }, { status: 409 });
+    }
+    if (path === '/api/health') return Response.json({ csrf_token: 'synthetic-csrf' });
+    if (path.endsWith('/records')) {
+      reads += 1;
+      return reads === 1 ? Response.json({ records: [record] }) : pending;
+    }
+    if (path.endsWith('/metadata')) return Response.json({ revision: 1, display_name: '', tags: [] });
+    return Response.json({ manifest: { state: 'completed', schedule: [], runs: [] }, summary: null });
+  }));
+  const view = render(page('running'));
+  const button = screen.getByRole('button', { name: 'Bewertungssatz erstellen' });
+  await waitFor(() => expect(button).toBeEnabled());
+  await user.pointer({ target: button, keys: '[MouseLeft>]' });
+  view.rerender(page('completed'));
+  await waitFor(() => expect(reads).toBe(2));
+  expect(button).toBeEnabled();
+  await user.pointer({ target: button, keys: '[/MouseLeft]' });
+  expect(await screen.findByText('Synthetic review conflict')).toBeVisible();
+  expect(writes).toEqual(['/api/campaigns/campaign-poll/review-export']);
+  await act(async () => release(Response.json({ detail: 'Final records unavailable' }, { status: 503 })));
+  expect(button).toBeDisabled();
+});
 
 it('distinguishes a pending campaign lookup from a missing campaign without loading its evidence', () => {
   const fetch = vi.fn();
