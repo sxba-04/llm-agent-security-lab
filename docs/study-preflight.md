@@ -277,3 +277,34 @@ uv run --locked --extra web python -m analysis.recovery_drill verify --backup ./
 `verify` benötigt nur das Verzeichnis mit `recovery.json` und den fünf Sicherungsdateien sowie die getrennte Prüfsumme. Es prüft die Bindung aller Dateien, stellt die Belege neu her und berechnet die Tabellenwerte erneut. Dabei startet kein Kindprozess. Ohne vertrauenswürdige Referenz belegen die Prüfsummen keine Herkunft. Bei Fehlern alle Ordner erhalten. Ein neuer Pfad bezeichnet eine andere technische Probe.
 
 **Aussagegrenzen.** Die fünf Unterbrechungen liegen zwischen abgeschlossenen Schreibvorgängen. Die Probe umfasst weder einen Stromausfall noch den Ausfall der gesamten Laufumgebung. Die Probedateien verwenden exklusiv angelegte Dateien mit Synchronisation auf den Datenträger. Die atomare Veröffentlichung per Hardlink im echten Piloten, die Linux-Isolation und eine fortlaufende externe Sicherung bleiben eigenständige Prüfaufgaben. Das Format akzeptiert keine echten Kampagnen und hat keine Funktion zum Fortsetzen eines abgebrochenen Versuchs.
+
+## Laufende Serie auf zwei Testrechnern
+
+Mit dem [Workflow zur Wiederherstellung](../.github/workflows/series-recovery.yml) lässt sich prüfen, welche Buchungen nach Verlust des Arbeitsverzeichnisses erhalten bleiben. Er verwendet ausschließlich generierte Testbelege. Der erste GitHub-Runner wiederholt zunächst die fünf Einzelproben und lädt ihre Sicherungen gemeinsam hoch. Danach startet er eine zusammenhängende Serie mit einer einzigen Versuchskennung und einem gemeinsamen Buchungsprotokoll.
+
+| Extern gesicherter Stand | Simulierte Sendungen | Quittungen | Offene Reservierungen |
+|---|---:|---:|---:|
+| `started` | 0 | 0 | 0 |
+| `reserved-1` | 0 | 0 | 1 |
+| `receipt-1` | 1 | 1 | 0 |
+| `reserved-2` | 1 | 1 | 1 |
+| `receipt-2` | 2 | 2 | 0 |
+| `reserved-3` | 2 | 2 | 1 |
+| `sent-3` | 3 | 2 | 1 |
+
+Der [Aufgabenprozess](../analysis/series_worker.py) wartet an jedem Prüfpunkt. Die [Übertragung](../.github/actions/series-checkpoint/action.yml) lädt genau eine geprüfte Datei hoch. Der [Controller](../analysis/series_drill.py) vergleicht die Prüfsumme, prüft die zuvor unbenutzte Artefakt-ID und kontrolliert den unveränderten Stand des laufenden Prozesses. Erst dann darf der nächste Schritt beginnen. Bei fehlender Bestätigung bricht die Probe ab. Am letzten Prüfpunkt beendet der Controller den wartenden Prozess ohne dritte Antwort. Der vom Betriebssystem gemeldete Abbruch und der unveränderte letzte Stand sind Voraussetzungen für den Erfolg.
+
+Ein frischer Runner lädt die sieben Dateien über ihre IDs. Die SHA-256-Werte kommen getrennt über die Job-Ausgaben. Die [Wiederherstellung](../analysis/series_archive.py) prüft zuerst alle Stände, einschließlich Reihenfolge, Zeitangaben, Versuch, Zuordnung der Quittungen und unveränderter früherer Buchungen. Sie schreibt die sieben Originaldateien des letzten Stands in einen neuen Ordner und liest sie erneut. Die offene Buchung muss die Prüfung des ursprünglichen und eines anderen Plans verhindern. Die fünf Einzelproben werden getrennt geprüft. Bei der Wiederherstellung startet kein Aufgabenprozess.
+
+Die beiden simulierten Abrechnungen von jeweils 0,000018 und die offene Reservierung von 0,004562 ergeben zusammen 0,004598 Test-EUR. Die identischen Buchungsstände vor und nach der dritten Sendung zeigen, weshalb das Buchungsprotokoll allein den Versand nicht belegt.
+
+### Nachprüfung außerhalb von GitHub
+
+Unter **Actions → Synthetic series recovery** denselben Durchlauf und Versuch auswählen. Im Protokoll von `capture` die sieben Zeilen mit Prüfpunkt, Artefakt-ID und SHA-256 aufbewahren. Die sieben zugehörigen Artefakte vor Ablauf der sieben Tage herunterladen. Nur deren einzelne JSON-Dateien in einen leeren Ordner legen. Die fünf Einzelproben liegen getrennt im Paket `series-control-…` und verwenden den oben beschriebenen Index. Für die laufende Serie die sieben SHA-256-Werte in Tabellenreihenfolge durch Kommas ohne Leerzeichen verbinden.
+
+```powershell
+$Summen = Read-Host "Sieben getrennt festgehaltene SHA-256-Werte"
+uv run --locked --extra web python -m analysis.series_drill verify --backup ./serie-gesichert --directory ./serie-wiederhergestellt --checksums $Summen
+```
+
+**Grenzen.** Der Test vertraut dem Upload-Dienst und der Übergabe der Referenzen durch GitHub. Eine erfolgreiche Prüfung belegt die Übereinstimmung mit diesen Referenzen. Bei einem vorzeitigen Ausfall des ersten Runners können die letzten Dateien oder Job-Ausgaben fehlen. Ein Teilbestand gilt als unvollständig. Die Probe erfasst ausgewählte Schreibgrenzen und simuliert einen Ausfall nach bestätigter Sicherung. Ein Stromausfall während eines Schreibvorgangs, die Dauerhaftigkeit des Messrechners und die vollständige Sicherung echter Laufdaten bleiben gesondert zu prüfen. Auf öffentliche Runner und in deren Artefakte gehören ausschließlich diese synthetischen Testdaten.

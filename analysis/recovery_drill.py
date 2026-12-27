@@ -26,15 +26,18 @@ _RESERVED = "0.004562"
 _SETTLED = "0.000018"
 
 
-def _child(directory, stage):
+def _process_options(*args):
     # A Windows venv launcher spawns a second process. Kill the interpreter
     # itself and require its PID in the handshake on both operating systems.
     executable = sys._base_executable if os.name == "nt" else sys.executable
     env = {k: os.environ[k] for k in ("SYSTEMROOT", "TEMP", "TMP") if k in os.environ}
     env["PYTHONPATH"] = str(_ROOT / "src")
-    return {"args": [executable, "-S", "-B", "-m", "analysis.recovery_worker",
-                     "--directory", str(directory), "--checkpoint", stage],
+    return {"args": [executable, "-S", "-B", "-m", *args],
             "cwd": _ROOT, "env": env, "stdout": subprocess.PIPE, "stderr": subprocess.DEVNULL}
+
+
+def _child(directory, stage):
+    return _process_options("analysis.recovery_worker", "--directory", str(directory), "--checkpoint", stage)
 
 
 def _interrupt(directory, stage):
@@ -52,9 +55,9 @@ def _interrupt(directory, stage):
             raise ValueError("Unexpected worker termination")
 
 
-def _check_receipt(raw, reservation, identity):
+def _check_receipt(raw, reservation, identity, marker):
     tokens = {"prompt_tokens": 12, "completion_tokens": 3, "total_tokens": 15}
-    response = {"id": "synthetic-1", "model": worker.MODEL, "service_tier": "default",
+    response = {"id": f"synthetic-{identity['study_request_index']}", "model": worker.MODEL, "service_tier": "default",
                 "choices": [{"message": {"role": "assistant", "content": "OK"}, "finish_reason": "stop"}],
                 "usage": tokens}
     expected = {**identity, **tokens, "reservation_id": reservation, "model": worker.MODEL,
@@ -62,7 +65,7 @@ def _check_receipt(raw, reservation, identity):
                 "response_id": response["id"], "raw_response": response, "accounting": "reported_usage",
                 "estimated_cost_eur": _SETTLED, "reserved_eur": _RESERVED,
                 "budget_overrun": False, "accounting_error": False}
-    if digest(archives._json(raw)) != digest({**worker.MARKER, "usage": expected}):
+    if digest(archives._json(raw)) != digest({**marker, "usage": expected}):
         raise ValueError("Unexpected synthetic response or accounting")
 
 
@@ -72,15 +75,23 @@ def _check_times(entry, settled):
         fields.add("settled_at")
     if entry.keys() != fields:
         raise ValueError("Missing or unexpected booking fields")
+    times = {}
     for key in fields & {"created_at", "settled_at"}:
-        if not isinstance(entry[key], str) or datetime.fromisoformat(entry[key]).tzinfo != timezone.utc:
+        if not isinstance(entry[key], str):
             raise ValueError("Expected UTC booking timestamp")
+        stamp = datetime.fromisoformat(entry[key])
+        if stamp.tzinfo != timezone.utc or stamp.isoformat() != entry[key]:
+            raise ValueError("Expected canonical UTC booking timestamp")
+        times[key] = stamp
+    if settled and times["settled_at"] < times["created_at"]:
+        raise ValueError("Settlement predates reservation")
 
 
-def _check_entry(files, stage, attempt, reservation, entry):
+def _check_entry(files, stage, attempt, reservation, entry, *, plan=worker.PLAN_SHA256,
+                 marker=worker.MARKER, index=1):
     settled = stage in ("settled", "receipt")
     _check_times(entry, settled)
-    identity = {"study_attempt_id": attempt, "study_plan_sha256": worker.PLAN_SHA256, "study_request_index": 1}
+    identity = {"study_attempt_id": attempt, "study_plan_sha256": plan, "study_request_index": index}
     expected = {**identity, "model": worker.MODEL, "input_bound": 4530, "max_completion_tokens": 16}
     state = "settled" if settled else "reserved"
     if (not re.fullmatch("[0-9a-f]{32}", reservation) or digest(entry["metadata"]) != digest(expected)
@@ -88,11 +99,11 @@ def _check_entry(files, stage, attempt, reservation, entry):
             or entry.get("amount_eur") != (_SETTLED if settled else _RESERVED)):
         raise ValueError("Unexpected synthetic reservation or settlement")
     if "sent.json" in files:
-        sent = {**worker.MARKER, "attempt_id": attempt, "reservation_id": reservation}
+        sent = {**marker, "attempt_id": attempt, "reservation_id": reservation}
         if digest(archives._json(files["sent.json"])) != digest(sent):
             raise ValueError("Wrong simulated send")
     if "receipt.json" in files:
-        _check_receipt(files["receipt.json"], reservation, identity)
+        _check_receipt(files["receipt.json"], reservation, identity, marker)
     return state
 
 

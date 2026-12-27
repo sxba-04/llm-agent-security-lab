@@ -1,0 +1,48 @@
+name: Archive one synthetic checkpoint
+description: Confirm a paused step only after GitHub has stored the snapshot.
+inputs:
+  stage:
+    description: Fixed checkpoint in the synthetic series
+    required: true
+outputs:
+  artifact-id:
+    description: GitHub artifact ID for this upload
+    value: ${{ steps.upload.outputs.artifact-id }}
+  sha256:
+    description: SHA-256 of the checkpoint JSON before upload
+    value: ${{ steps.snapshot.outputs.sha256 }}
+runs:
+  using: composite
+  steps:
+    - name: Wait for the worker and record the detached checksum
+      id: snapshot
+      shell: bash
+      env:
+        STAGE: ${{ inputs.stage }}
+      run: |
+        case "$STAGE" in
+          started|reserved-[123]|receipt-[12]|sent-3) ;;
+          *) exit 1 ;;
+        esac
+        sha=$(python -B -S -m analysis.series_drill wait --root "$RUNNER_TEMP/series" --stage "$STAGE")
+        [[ "$sha" =~ ^[0-9a-f]{64}$ ]]
+        printf 'sha256=%s\n' "$sha" >> "$GITHUB_OUTPUT"
+    - name: Store only this checkpoint outside the runner
+      id: upload
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: series-${{ github.run_id }}-${{ github.run_attempt }}-${{ inputs.stage }}
+        path: ${{ runner.temp }}/series/export/${{ inputs.stage }}.json
+        if-no-files-found: error
+        retention-days: 7
+    - name: Acknowledge the stored checkpoint
+      shell: bash
+      env:
+        STAGE: ${{ inputs.stage }}
+        SHA: ${{ steps.snapshot.outputs.sha256 }}
+        ARTIFACT_ID: ${{ steps.upload.outputs.artifact-id }}
+      run: |
+        [[ "$ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]
+        printf '%s  %s  %s\n' "$STAGE" "$ARTIFACT_ID" "$SHA"
+        python -B -S -m analysis.series_drill ack --root "$RUNNER_TEMP/series" \
+          --stage "$STAGE" --sha256 "$SHA" --artifact-id "$ARTIFACT_ID"
