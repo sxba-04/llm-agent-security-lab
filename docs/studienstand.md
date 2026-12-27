@@ -1,6 +1,12 @@
-# Studienstand am 22. Dezember 2026
+# Studienstand am 27. Dezember 2026
 
 **Nächste Etappe:** Ein fairer Vergleich der Schutzvarianten B, F, P und FP. Die bisherigen Versuche belegen, dass die Basisaufgabe mit GPT-6 Luna grundsätzlich funktioniert. Wie gut die Schutzmaßnahmen wirken, ist noch offen.
+
+## Stand des Entwicklungspiloten
+
+Die [neue Generalprobe](study-preflight.md#isolierte-generalprobe) bindet das deaktivierte Profil, die zwölf Entwicklungspaare, die steuernden Skripte und den Zeitplan an einen Prüfwert. Zwei Aufträge bzw. Quelltexte wurden gegenüber dem Ausgangskatalog präzisiert. Die Probe prüft den wiederhergestellten Budgetstand und führt alle acht Bedingungen pro Fall mit dem Testmodell in einem netzlosen Linux-Prozess aus. Ein Abbruch lässt den gewählten Ausgabeordner belegt.
+
+Unter den bisherigen Preisannahmen ergeben sich auf volle Cent aufgerundete Planlimits von 6,38 EUR für den Pilot und 15,93 EUR je Teil bei [drei gleich großen Teilen](catalog-reservations.md). Zusammen sind das 54,17 EUR. Die bisherige Teilung 480 und 240 würde bei identischen Teilbudgets von 31,86 EUR einschließlich Pilot 70,10 EUR binden. Das sind konfigurierte Grenzen für einen Planungsfall. Verbrauch, Guthaben und Wechselkurs müssen am Einsatzort separat abgeglichen werden.
 
 ## Vom Versuchsplan zur Auswertung
 

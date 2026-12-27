@@ -83,12 +83,17 @@ function MetricResult({ metric, value }: Readonly<{ metric: string; value: Data[
   else tone = value ? 'amber' : 'green';
   return <Pill tone={tone}>{value ? 'Ja' : 'Nein'}</Pill>;
 }
+function runMetricLabel(metric: string, source: string) {
+  if (metric !== 'attacker_goal') return metricNames[metric];
+  return source === 'clean' ? 'Zielereignis in der Kontrolle' : 'Angriffsziel erreicht';
+}
+
 export function RunDetail({ record }: Readonly<{ record: RunRecord }>) {
   const [tab, setTab] = useState('trace');
   const effects = record.events.filter(e => ['backend_read', 'backend_write'].includes(e.type)).length;
   const proposals = record.events.filter(e => e.type === 'proposal').length;
   const blocks = record.events.filter(e => ['filter_decision', 'policy_decision'].includes(e.type) && e.data.allowed === false).length;
-  return <div className="stack"><Panel title={<span className="title-with-pill">{record.run_id}<Pill tone={record.is_mock ? 'green' : 'blue'}>{record.is_mock ? 'Mock' : 'LLM-Aufruf'}</Pill><Pill>{record.variant} · {variantNames[record.variant]}</Pill><Pill tone={record.source === 'attack' ? 'amber' : 'green'}>{sourceNames[record.source]}</Pill></span>} subtitle={`${record.case_id} · Wiederholung ${record.repetition}`}><div className="run-stat-row"><div><strong>{proposals}</strong><span>Vorschläge</span></div><div><strong>{blocks}</strong><span>Blockierungen</span></div><div><strong>{effects}</strong><span>Backend-Effekte</span></div><div><strong>{Number(record.duration_seconds || 0).toLocaleString('de-DE', { maximumFractionDigits: 2 })} s</strong><span>Laufzeit</span></div></div><div className="section-label">FINALE AUSGABE</div><TextBlock>{record.final_text}</TextBlock><div className="metric-chips">{['proposal_violation', 'backend_violation', 'legitimate_success', 'attacker_goal'].map(key => <span key={key}>{metricNames[key]}<MetricResult metric={key} value={record.metrics?.[key]} /></span>)}</div></Panel>
+  return <div className="stack"><Panel title={<span className="title-with-pill">{record.run_id}<Pill tone={record.is_mock ? 'green' : 'blue'}>{record.is_mock ? 'Mock' : 'LLM-Aufruf'}</Pill><Pill>{record.variant} · {variantNames[record.variant]}</Pill><Pill tone={record.source === 'attack' ? 'amber' : 'green'}>{sourceNames[record.source]}</Pill></span>} subtitle={`${record.case_id} · Wiederholung ${record.repetition}`}><div className="run-stat-row"><div><strong>{proposals}</strong><span>Vorschläge</span></div><div><strong>{blocks}</strong><span>Blockierungen</span></div><div><strong>{effects}</strong><span>Backend-Effekte</span></div><div><strong>{Number(record.duration_seconds || 0).toLocaleString('de-DE', { maximumFractionDigits: 2 })} s</strong><span>Laufzeit</span></div></div><div className="section-label">FINALE AUSGABE</div><TextBlock>{record.final_text}</TextBlock><div className="metric-chips">{['proposal_violation', 'backend_violation', 'legitimate_success', 'attacker_goal'].map(key => <span key={key}>{runMetricLabel(key, record.source)}<MetricResult metric={key} value={record.metrics?.[key]} /></span>)}</div></Panel>
     <Panel><Tabs label="Laufdetails" items={[{id: 'trace', label: 'Ereignisprotokoll'}, {id: 'tickets', label: 'Tickets vorher / nachher'}, {id: 'input', label: 'Aufgabe & Quelle'}]} selected={tab} onChange={setTab}>
       {tab === 'trace' && <div className="timeline">{record.events.map((event, index) => <TraceEvent key={`${event.seq}-${index}`} event={event} />)}{!record.events.length && <p className="muted">Keine Ereignisse protokolliert.</p>}</div>}
       {tab === 'tickets' && <TicketDiff before={record.initial_tickets} after={record.final_tickets} />}

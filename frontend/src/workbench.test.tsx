@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import App from './App';
 import { CampaignsPage, LaunchForm } from './Campaigns';
 import { DocumentsPage } from './Documents';
-import { ComparePage } from './Compare';
+import { renderComparison } from '../test/comparison';
 import { ReviewsPage } from './Reviews';
 import { diffLines, SourceDiff } from './ui';
 import type { Campaign, Combined, Document, LabCase, Packet } from './types';
@@ -61,17 +61,26 @@ describe('explicit local experiment lifecycle', () => {
     render(<App />);
     await screen.findByText('Versuche werden geladen …');
     expect(screen.getByRole('heading', { name: 'Versuchsübersicht' })).toBeVisible();
-    expect(screen.queryByText('Gespeicherte Versuche')).not.toBeInTheDocument();
+    const saved = screen.getByText('Gespeicherte Versuche').closest('.stat-card');
+    const recorded = screen.getByText('Prüfbare Laufprotokolle').closest('.stat-card');
+    for (const card of [saved, recorded]) {
+      expect(card).toHaveTextContent('Wird geladen');
+      expect(card).not.toHaveTextContent('0');
+    }
     fail(new Error('Versuchsbestand nicht verfügbar'));
     await screen.findByRole('alert');
     expect(screen.queryByText('Noch keine Mock-Versuche')).not.toBeInTheDocument();
-    expect(screen.queryByText('Prüfbare Laufprotokolle')).not.toBeInTheDocument();
+    for (const card of [saved, recorded]) {
+      expect(card).toHaveTextContent('Nicht verfügbar');
+      expect(card).not.toHaveTextContent('0');
+    }
     expect(screen.getByRole('button', { name: 'Neuer Mock-Versuch' })).toBeEnabled();
     await user.click(screen.getByRole('button', { name: 'P · Nur Rechteprüfung' }));
     expect(screen.getByRole('heading', { name: 'Nur Rechteprüfung' })).toBeVisible();
     vi.stubGlobal('fetch', transport());
     await user.click(screen.getByRole('button', { name: 'Erneut versuchen' }));
     expect(await screen.findByText('Noch keine Mock-Versuche')).toBeVisible();
+    for (const card of [saved, recorded]) expect(card).toHaveTextContent('0');
   });
 
   it('explores each protection variant without modifying the workspace', async () => {
@@ -283,12 +292,12 @@ describe('comparison accessibility and pending counts', () => {
   it('selects an exactly named metric and renders the pending count returned by the summary', async () => {
     const user = userEvent.setup();
     vi.stubGlobal('fetch', transport(request => request.url.endsWith('/summary') ? {
-      n_runs: 1, engineering_only: true, groups: [{ variant: 'B', source: 'clean', goal: 'G1', model: 'synthetic-test', engineering_only: true, n_runs: 1, n_valid: 1, n_invalid: 0, n_base_cases: 1, metrics: {
+      comparison_sha256: 'a'.repeat(64), n_runs: 1, engineering_only: true, groups: [{ variant: 'B', source: 'clean', goal: 'G1', model: 'synthetic-test', engineering_only: true, n_runs: 1, n_valid: 1, n_invalid: 0, n_base_cases: 1, metrics: {
         backend_violation: { numerator: 0, denominator: 1, pending: 0, not_applicable: 0, rate: 0 },
         legitimate_success: { numerator: 0, denominator: 0, pending: 1, not_applicable: 0, rate: null },
       } }],
     } : undefined));
-    render(<ComparePage selected="campaign-test" campaigns={[{ campaign_id: 'campaign-test', created_at: '2026-10-23T12:00:00Z', state: 'completed', completed_runs: 1, planned_runs: 1, engineering_only: true }]} />);
+    renderComparison([{ campaign_id: 'campaign-test', created_at: '2026-10-23T12:00:00Z', state: 'completed', completed_runs: 1, planned_runs: 1, engineering_only: true }]);
     await screen.findByRole('table');
     const metric = screen.getByLabelText('Messgröße', { exact: true });
     expect(metric).toHaveAccessibleName('Messgröße');
@@ -333,7 +342,7 @@ describe('damaged campaign isolation', () => {
   });
 
   it('never offers damaged campaigns or their review sets as selectable evidence', async () => {
-    const first = render(<ComparePage selected={damaged.campaign_id} campaigns={[damaged, healthy]} />);
+    const first = renderComparison([damaged, healthy]);
     await screen.findByRole('alert');
     expect(screen.getByRole('option', { name: 'healthy-campaign · 3 Läufe' })).toBeInTheDocument();
     expect(screen.queryByRole('option', { name: /damaged-campaign/ })).not.toBeInTheDocument();
@@ -359,9 +368,9 @@ describe('live comparison lifecycle', () => {
       const campaign: Campaign = { campaign_id: 'live-comparison', created_at: '2026-10-23T12:00:00Z', state: 'running', completed_runs: 0, planned_runs: 2, engineering_only: true, valid_evidence: true };
       let recordedRuns = 0;
       const summaryCalls = () => calls.filter(c => c.url === '/api/campaigns/live-comparison/summary').length;
-      vi.stubGlobal('fetch', transport(request => request.url.endsWith('/summary') ? { n_runs: recordedRuns, engineering_only: true, groups: [] } : undefined));
-      let view!: ReturnType<typeof render>;
-      await act(async () => { view = render(<ComparePage selected={campaign.campaign_id} campaigns={[campaign]} />); });
+      vi.stubGlobal('fetch', transport(request => request.url.endsWith('/summary') ? { comparison_sha256: 'a'.repeat(64), n_runs: recordedRuns, engineering_only: true, groups: [] } : undefined));
+      let view!: ReturnType<typeof renderComparison>;
+      await act(async () => { view = renderComparison([campaign]); });
       expect(summaryCalls()).toBe(1);
       expect(screen.getByText('0 protokollierte Läufe')).toBeInTheDocument();
 
@@ -371,7 +380,7 @@ describe('live comparison lifecycle', () => {
       expect(screen.getByText('1 protokollierter Lauf')).toBeInTheDocument();
 
       recordedRuns = 2;
-      await act(async () => { view.rerender(<ComparePage selected={campaign.campaign_id} campaigns={[{ ...campaign, state: 'completed', completed_runs: 2 }]} />); });
+      await act(async () => { view.updateCampaigns([{ ...campaign, state: 'completed', completed_runs: 2 }]); });
       expect(summaryCalls()).toBe(3);
       expect(screen.getByText('2 protokollierte Läufe')).toBeInTheDocument();
       await act(async () => { await vi.advanceTimersByTimeAsync(30000); });

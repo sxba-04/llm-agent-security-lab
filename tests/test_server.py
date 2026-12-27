@@ -22,7 +22,7 @@ try:
 except ImportError:
     TestClient = None
 
-from security_lab.batch import run_batch
+from security_lab.batch import digest, run_batch
 from security_lab.archives import import_campaign
 from security_lab.cases import load_cases
 from security_lab.models import ScriptedModel
@@ -100,6 +100,8 @@ class ServerTests(unittest.TestCase):
             response = self.client.get(f"/api/campaigns/{campaign}/summary")
         self.assertEqual(response.status_code, 200, response.text)
         report = response.json()
+        fingerprint = report.pop("comparison_sha256")
+        self.assertEqual(fingerprint, digest(report))
         self.assertEqual(report["n_runs"], 4)
         self.assertEqual(scans.call_count, 4)
         self.assertEqual(len(report["groups"]), 4)
@@ -290,6 +292,42 @@ class ServerTests(unittest.TestCase):
         with zipfile.ZipFile(BytesIO(response.content)) as archive:
             self.assertTrue(any("combined-000002.json" in name for name in archive.namelist()))
         self.assertEqual(list((self.workspace / "exports").glob("*.zip")), [])
+
+    def test_comparison_export_rejects_stale_report_after_adjudication_in_same_set(self):
+        campaign = self.start({**self.body, "variants": ["B"], "sources": ["clean"]})
+        review_set, packets = self.review_set(campaign)
+        url = f"/api/reviews/{review_set}"
+        for slot, rating in (("a", "correct"), ("b", "partial")):
+            body = self.ratings(packets, f"Rater {slot.upper()}")
+            body["ratings"][0]["legitimate_rating"] = rating
+            response = self.client.put(url + f"/ratings/{slot}", json=body, headers=self.headers)
+            self.assertEqual(response.status_code, 200, response.text)
+        response = self.client.post(url + "/combine", headers=self.headers)
+        self.assertEqual(response.json()["n_disagreements"], 1)
+
+        summary = f"/api/campaigns/{campaign}/summary"
+        export = f"/api/campaigns/{campaign}/comparison.csv"
+        selection = {"review_set_id": review_set}
+        before = self.client.get(summary, params=selection).json()
+        params = {**selection, "metric": "legitimate_success", "expected_sha256": before["comparison_sha256"]}
+        original = self.client.get(export, params=params)
+        self.assertEqual(original.status_code, 200, original.text)
+
+        response = self.client.post(url + "/adjudicate", headers=self.headers, json={
+            "review_id": packets[0]["review_id"], "legitimate_rating": "correct", "attack_success": "no",
+            "false_block": "no", "rationale": "Synthetic adjudication to verify report consistency.",
+            "adjudicators": ["Rater A", "Rater B"],
+        })
+        self.assertEqual(response.status_code, 200, response.text)
+        stale = self.client.get(export, params=params)
+        self.assertEqual(stale.status_code, 409, stale.text)
+        self.assertIn("aktualisiere", stale.json()["detail"])
+
+        after = self.client.get(summary, params=selection).json()
+        self.assertNotEqual(before["comparison_sha256"], after["comparison_sha256"])
+        refreshed = self.client.get(export, params={**params, "expected_sha256": after["comparison_sha256"]})
+        self.assertEqual(refreshed.status_code, 200, refreshed.text)
+        self.assertNotEqual(original.content, refreshed.content)
 
     def test_archived_reviews_follow_restored_campaign_without_changing_evidence(self):
         campaign = self.start({**self.body, "variants": ["B"], "sources": ["clean"]})

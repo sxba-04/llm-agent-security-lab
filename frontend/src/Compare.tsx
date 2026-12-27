@@ -1,4 +1,4 @@
-import { useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 import { ArrowDownToLine, ArrowRight, ArrowUp } from 'lucide-react';
 import { navigate, useResource } from './api';
 import { PairedResults, percentage, type Cohort, type Pair } from './ComparePairs';
@@ -21,47 +21,74 @@ interface Profile extends Cohort {
 interface Paired { comparisons: Pair[]; case_profiles: Profile[] }
 interface Scope { source: string; goal: string }
 
-function summaryPath(id: string, review: string) {
-  if (!id) return null;
-  const path = `/api/campaigns/${encodeURIComponent(id)}/summary`;
-  return review ? `${path}?review_set_id=${encodeURIComponent(review)}` : path;
+interface Selection extends Scope { id: string; set: string; metric: string }
+
+const title = 'Variantenvergleich';
+const defaultMetric = 'backend_violation';
+const goals = Object.fromEntries(Object.entries(goalNames).map(([id, name]) => [id, `${id} · ${name}`]));
+
+function selectionFrom(params: URLSearchParams): Selection | null {
+  // A partial or ambiguous link must never silently open a different report.
+  if (params.size && !params.get('id')) return null;
+  const keys = new Set(['id', 'set', 'metric', 'source', 'goal']);
+  for (const [key, value] of params) {
+    if (!keys.delete(key) || !value.trim() || value.includes('?')) return null;
+  }
+  const metric = params.get('metric') ?? defaultMetric;
+  const source = params.get('source') ?? '';
+  const goal = params.get('goal') ?? '';
+  if (!Object.hasOwn(metricNames, metric) || (goal && !Object.hasOwn(goals, goal))
+    || (source && !Object.hasOwn(sourceNames, source))) return null;
+  return { id: params.get('id') ?? '', set: params.get('set') ?? '', metric, source, goal };
 }
 
-function comparisonDownloadPath(id: string, review: string, metric: string, { source, goal }: Scope) {
-  const query = new URLSearchParams({ metric });
-  if (review) query.set('review_set_id', review);
+function selectComparison({ id, set, metric, source, goal }: Selection) {
+  const params: Record<string, string> = { id };
+  if (set) params.set = set;
+  if (metric !== defaultMetric) params.metric = metric;
+  if (source) params.source = source;
+  if (goal) params.goal = goal;
+  navigate('compare', params);
+}
+
+function comparisonDownloadPath({ id, set, metric, source, goal }: Selection, digest: string) {
+  const query = new URLSearchParams({ metric, expected_sha256: digest });
+  if (set) query.set('review_set_id', set);
   if (source) query.set('source', source);
   if (goal) query.set('goal', goal);
   return `/api/campaigns/${encodeURIComponent(id)}/comparison.csv?${query}`;
 }
 
-function Filter({ label, value, options, onChange }: Readonly<{
-  label: string; value: string; options: Record<string, string>; onChange: (value: string) => void;
+function Filter({ label, value, options, disabled, onChange }: Readonly<{
+  label: string; value: string; options: Record<string, string>; disabled: boolean; onChange: (value: string) => void;
 }>) {
   return <label className="field">
     <span>{label}</span>
-    <select aria-label={label} value={value} onChange={event => onChange(event.target.value)}>
+    <select aria-label={label} value={value} disabled={disabled} onChange={event => onChange(event.target.value)}>
       {Object.entries(options).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
     </select>
   </label>;
 }
 
-const goals = Object.fromEntries(Object.entries(goalNames).map(([id, name]) => [id, `${id} · ${name}`]));
-
-export function ComparePage({ campaigns, selected }: Readonly<{ campaigns: Campaign[]; selected: string | null }>) {
-  const validCampaigns = campaigns.filter(c => !isDamagedCampaign(c));
-  const campaign = selected ? validCampaigns.find(c => c.campaign_id === selected) : validCampaigns[0];
-  const id = campaign?.campaign_id || '';
-  const reviews = useResource<{ review_sets: ReviewSet[] }>('/api/reviews');
-  const [review, setReview] = useState('');
-  const [metric, setMetric] = useState('backend_violation');
-  const [scope, setScope] = useState<Scope>({ source: '', goal: '' });
-  const available = reviews.data?.review_sets.filter(r => r.campaign_id === id) || [];
-  const effectiveReview = available.some(r => r.review_set_id === review) ? review : '';
-  // A terminal transition changes the interval to zero: fetch once more, then stop.
-  const poll = ['queued', 'running', 'cancelling'].includes(campaign?.state || '') ? 2500 : 0;
-  const summary = useResource<Summary>(summaryPath(id, effectiveReview), poll);
-  const title = 'Variantenvergleich';
+export function ComparePage({ campaigns, loading, params }: Readonly<{
+  campaigns?: Campaign[]; loading?: boolean; params: URLSearchParams;
+}>) {
+  const selection = selectionFrom(params);
+  const validCampaigns = campaigns?.filter(c => !isDamagedCampaign(c)) ?? [];
+  const defaultId = params.size === 0 ? validCampaigns[0]?.campaign_id : undefined;
+  useEffect(() => {
+    const { hash, href } = window.location;
+    if (!defaultId || (hash !== '#compare' && hash !== '#compare?')) return;
+    // Keep this report selected if another operator starts a newer campaign.
+    window.history.replaceState(window.history.state, '', `#compare?${new URLSearchParams({ id: defaultId })}`);
+    // replaceState does not notify the route hook or update its accepted hash.
+    window.dispatchEvent(new HashChangeEvent('hashchange', { oldURL: href, newURL: window.location.href }));
+  }, [defaultId]);
+  if (!selection) return <>
+    <PageHeader eyebrow="Analyse" title={title} description="Der Link enthält unbekannte, doppelte oder unvollständige Angaben." />
+    <button className="button secondary" onClick={() => navigate('compare')}>Vergleich neu auswählen</button>
+  </>;
+  if (!campaigns) return loading ? <Loading text="Versuche werden geladen …" /> : null;
   if (!validCampaigns.length) return <>
     <PageHeader eyebrow="Analyse" title={title} description="Vergleiche die Schutzvarianten innerhalb eines Versuchs." />
     <Empty title="Keine prüfbaren Versuche zum Vergleich" action={
@@ -71,49 +98,84 @@ export function ComparePage({ campaigns, selected }: Readonly<{ campaigns: Campa
     }>Starte einen Mock-Versuch mit prüfbaren Laufprotokollen. Beschädigte Versuche werden nicht in Vergleiche einbezogen.</Empty>
     <EngineeringNote />
   </>;
+  const campaign = selection.id ? validCampaigns.find(c => c.campaign_id === selection.id) : validCampaigns[0];
+  const error = campaigns.find(c => c.campaign_id === selection.id)?.error;
+  return <ComparisonSelection campaigns={validCampaigns} campaign={campaign} error={error}
+    selection={{ ...selection, id: campaign?.campaign_id ?? '' }} />;
+}
+
+function ComparisonSelection({ campaigns, campaign, error, selection }: Readonly<{
+  campaigns: Campaign[]; campaign?: Campaign; error?: string; selection: Selection;
+}>) {
+  const { id, set, metric, source, goal } = selection;
+  const reviews = useResource<{ review_sets: ReviewSet[] }>('/api/reviews');
+  const available = reviews.data?.review_sets.filter(r => r.campaign_id === id) ?? [];
+  const missing = Boolean(set) && !available.some(r => r.review_set_id === set);
+  const path = `/api/campaigns/${encodeURIComponent(id)}/summary`;
+  const report = set ? `${path}?review_set_id=${encodeURIComponent(set)}` : path;
+  // A terminal transition changes the interval to zero: fetch once more, then stop.
+  const poll = ['queued', 'running', 'cancelling'].includes(campaign?.state ?? '') ? 2500 : 0;
   return <>
     <PageHeader eyebrow="Analyse" title={title}
-      description="Quelle und Angriffsziel filtern die Paare, Einzelraten, Fallprofile und den CSV-Export."
-      action={id && summary.data && !summary.error && <DownloadButton
-        path={comparisonDownloadPath(id, effectiveReview, metric, scope)}
-        filename={`${id}-comparison.csv`} className="button secondary small">
-        <ArrowDownToLine size={16} />Gefilterten Vergleich als CSV
-      </DownloadButton>} />
-    {selected && !id && <ErrorBox error={campaigns.find(c => c.campaign_id === selected)?.error ||
-      'Der gewählte Versuch ist nicht verfügbar oder seine Nachweise sind beschädigt. Wähle einen prüfbaren Versuch.'} />}
+      description="Quelle und Angriffsziel filtern die Paare, Einzelraten, Fallprofile und den CSV-Export." />
+    {!id && <ErrorBox error={error || 'Der gewählte Versuch ist nicht verfügbar oder seine Nachweise sind beschädigt. Wähle einen prüfbaren Versuch.'} />}
     <Panel className="comparison-filters">
       <label className="field"><span>Versuch</span>
-        <select aria-label="Versuch" value={id} onChange={event => {
-          setReview('');
-          navigate('compare', { id: event.target.value });
-        }}>
+        <select aria-label="Versuch" value={id}
+          onChange={event => selectComparison({ ...selection, id: event.target.value, set: '' })}>
           {!id && <option value="">Prüfbaren Versuch auswählen</option>}
-          {validCampaigns.map(c => <option key={c.campaign_id} value={c.campaign_id}>
+          {campaigns.map(c => <option key={c.campaign_id} value={c.campaign_id}>
             {c.display_name ? `${c.display_name} · ${c.campaign_id.slice(-8)}` : c.campaign_id} · {c.completed_runs} {c.completed_runs === 1 ? 'Lauf' : 'Läufe'}
           </option>)}
         </select>
       </label>
       <label className="field"><span>Menschliche Bewertungen</span>
-        <select aria-label="Menschliche Bewertungen" value={effectiveReview} onChange={e => setReview(e.target.value)}>
+        <select aria-label="Menschliche Bewertungen" value={set} disabled={!id}
+          onChange={e => selectComparison({ ...selection, set: e.target.value })}>
+          {missing && <option value={set} disabled>{reviews.loading ? 'Wird geprüft …' : 'Nicht verfügbar'}</option>}
           <option value="">Ohne angehängte Bewertungen</option>
           {available.map((r, index) => <option key={r.review_set_id} value={r.review_set_id}>
             Bewertungssatz {index + 1} · {r.packet_count} Pakete · {r.review_set_id.slice(-8)} · {formatDate(r.created_at)}
           </option>)}
         </select>
       </label>
-      <Filter label="Messgröße" options={metricNames} value={metric} onChange={setMetric} />
-      <Filter label="Quelle" options={{ '': 'Beide Quellen', ...sourceNames }} value={scope.source}
-        onChange={source => setScope({ ...scope, source })} />
-      <Filter label="Angriffsziel" options={{ '': 'Alle Ziele', ...goals }} value={scope.goal}
-        onChange={goal => setScope({ ...scope, goal })} />
+      <Filter label="Messgröße" options={metricNames} value={metric} disabled={!id || missing}
+        onChange={value => selectComparison({ ...selection, metric: value })} />
+      <Filter label="Quelle" options={{ '': 'Beide Quellen', ...sourceNames }} value={source} disabled={!id || missing}
+        onChange={value => selectComparison({ ...selection, source: value })} />
+      <Filter label="Angriffsziel" options={{ '': 'Alle Ziele', ...goals }} value={goal} disabled={!id || missing}
+        onChange={value => selectComparison({ ...selection, goal: value })} />
     </Panel>
-    <ErrorBox error={summary.error} retry={summary.refresh} />
     <ErrorBox error={reviews.error} retry={reviews.refresh} />
-    {summary.loading && <Loading text="Vergleich wird berechnet …" />}
-    {!summary.error && summary.data && <ComparisonResults summary={summary.data} metric={metric} scope={scope}
-      onScope={(source, goal) => setScope({ source, goal })} />}
+    {id && missing && reviews.loading && <Loading text="Bewertungssatz wird geprüft …" />}
+    {id && missing && reviews.data && <ErrorBox error="Der verlinkte Bewertungssatz ist für diesen Versuch nicht verfügbar. Bitte wähle einen anderen Satz oder ausdrücklich die Ansicht ohne Bewertungen." />}
+    {id && !missing && <ComparisonReport key={report} path={report} poll={poll} selection={selection} />}
     <EngineeringNote />
   </>;
+}
+
+// A campaign or rating change remounts this boundary before any new CSV can be offered.
+function ComparisonReport({ path, poll, selection }: Readonly<{ path: string; poll: number; selection: Selection }>) {
+  const summary = useResource<Summary>(path, poll);
+  if (summary.error) return <ErrorBox error={summary.error} retry={summary.refresh} />;
+  if (!summary.data) return <Loading text="Vergleich wird berechnet …" />;
+  return <ComparisonResults summary={summary.data} selection={selection} refresh={summary.refresh} />;
+}
+
+function ComparisonExport({ selection, digest, refresh }: Readonly<{
+  selection: Selection; digest?: string; refresh: () => void;
+}>) {
+  const refreshButton = <button type="button" className="text-button" onClick={refresh}>Bericht aktualisieren</button>;
+  if (typeof digest !== 'string' || !/^[0-9a-f]{64}$/.test(digest)) {
+    return <span className="download-control">
+      <span className="download-error" role="alert">CSV gesperrt. Dem Bericht fehlt eine gültige Prüfsumme.</span>
+      {refreshButton}
+    </span>;
+  }
+  return <DownloadButton key={digest} path={comparisonDownloadPath(selection, digest)}
+    filename={`${selection.id}-comparison.csv`} className="button secondary small" conflictAction={refreshButton}>
+    <ArrowDownToLine size={16} />Gefilterten Vergleich als CSV
+  </DownloadButton>;
 }
 
 function RateCells({ metric }: Readonly<{ metric?: Metric }>) {
@@ -184,14 +246,36 @@ function jumpTo(section: RefObject<HTMLDivElement | null>) {
   section.current?.scrollIntoView?.({ block: 'start' });
 }
 
-function ComparisonResults({ summary, metric, scope, onScope }: Readonly<{
-  summary: Summary; metric: string; scope: Scope; onScope: (source: string, goal: string) => void;
+function PendingScopes({ pairs, selection }: Readonly<{ pairs: Pair[]; selection: Selection }>) {
+  // A block can occur in multiple contrasts. Link to each scope once, without summing pending counts.
+  const pending = new Map<string, Scope>();
+  for (const { source, goal, metrics } of pairs) {
+    if (metrics[selection.metric]?.pending > 0) pending.set(`${source}/${goal}`, { source, goal });
+  }
+  if (!pending.size) return null;
+  return <fieldset className="pending-scopes">
+    <legend>Offene Paare im Versuch · {metricNames[selection.metric]}</legend>
+    <div className="button-row">
+      {Array.from(pending, ([key, { source, goal }]) => {
+        const active = source === selection.source && goal === selection.goal;
+        return <button key={key} type="button" className="button secondary small" aria-pressed={active}
+          onClick={() => selectComparison({ ...selection, source: active ? '' : source, goal: active ? '' : goal })}>
+          {goal} · {sourceNames[source]}
+        </button>;
+      })}
+    </div>
+  </fieldset>;
+}
+
+function ComparisonResults({ summary, selection, refresh }: Readonly<{
+  summary: Summary; selection: Selection; refresh: () => void;
 }>) {
-  const { source, goal } = scope;
+  const { metric, source, goal } = selection;
   const matches = (row: Scope) => (!source || row.source === source) && (!goal || row.goal === goal);
   const groups = summary.groups.filter(matches);
   const paired = summary.paired_comparisons as unknown as Paired | undefined;
-  const pairs = paired?.comparisons?.filter(matches) ?? [];
+  const allPairs = paired?.comparisons ?? [];
+  const pairs = allPairs.filter(matches);
   const profiles = paired?.case_profiles?.filter(matches) ?? [];
   const top = useRef<HTMLDivElement>(null);
   const rates = useRef<HTMLDivElement>(null);
@@ -202,11 +286,17 @@ function ComparisonResults({ summary, metric, scope, onScope }: Readonly<{
       <span>Gesamter Versuch · <strong>{summary.n_runs} {summary.n_runs === 1 ? 'protokollierter Lauf' : 'protokollierte Läufe'}</strong></span>
       <button type="button" className="text-button" onClick={() => jumpTo(rates)}>Einzelraten ({groups.length})</button>
       <button type="button" className="text-button" onClick={() => jumpTo(cases)}>Fallprofile ({profiles.length})</button>
+      <ComparisonExport selection={selection} digest={summary.comparison_sha256} refresh={refresh} />
     </div>
     <Panel title="Gepaarter Variantenvergleich" className="comparison-pairs"
       subtitle="Die Differenz ist die Rate der ersten Variante minus die der zweiten. Nur auswertbare Paare zählen für beide Raten."
       action={<Pill>{metricNames[metric]}</Pill>}>
-      <PairedResults pairs={pairs} metric={metric} focused={Boolean(source && goal)} onScope={onScope} />
+      {metric === 'attacker_goal' && <p className="comparison-control-note">
+        Bei sauberen Quellen zählt das Zielereignis als Kontrollwert. Nur bei manipulierten Quellen misst es den Angriffserfolg.
+      </p>}
+      <PendingScopes pairs={allPairs} selection={selection} />
+      <PairedResults pairs={pairs} metric={metric} focused={Boolean(source && goal)}
+        onScope={(source, goal) => selectComparison({ ...selection, source, goal })} />
       <p className="comparison-note">Ein Block umfasst denselben Fall mit gleicher Wiederholung, Quelle, Ziel- und Modellbedingung.
         Offene Urteile bleiben außerhalb des Nenners. Alle Unterschiede sind deskriptiv.</p>
     </Panel>

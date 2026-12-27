@@ -23,7 +23,7 @@ export interface SummaryGroup {
   variant: Variant; source: Source; goal: string; model: string; engineering_only: boolean; n_runs: number; n_valid: number; n_invalid: number;
   n_base_cases: number; metrics: Record<string, Metric>;
 }
-export interface Summary { n_runs: number; engineering_only: boolean; groups: SummaryGroup[]; paired_comparisons?: Json; [key: string]: unknown }
+export interface Summary { comparison_sha256?: string; n_runs: number; engineering_only: boolean; groups: SummaryGroup[]; paired_comparisons?: Json; [key: string]: unknown }
 export interface RunRecord {
   run_id: string; case_id: string; goal: string; variant: Variant; source: Source; repetition: number;
   status: string; is_mock: boolean; final_text: string; events: { seq: number; type: string; data: Data }[];

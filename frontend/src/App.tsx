@@ -82,7 +82,7 @@ function Workbench() {
           {current.id === 'overview' && cases.data && <Overview cases={caseRows} campaigns={campaigns.data?.campaigns} loading={campaigns.loading} />}
           {current.id === 'cases' && <CasesPage cases={caseRows} selected={route.params.get('id')} />}
           {current.id === 'campaigns' && <CampaignsPage cases={caseRows} contrasts={cases.data?.contrasts} campaigns={campaignRows} loading={campaigns.loading} selected={route.params.get('id')} showNew={route.params.get('new') === '1'} onChange={campaigns.refresh} />}
-          {current.id === 'compare' && <ComparePage campaigns={campaignRows} selected={route.params.get('id')} />}
+          {current.id === 'compare' && <ComparePage campaigns={campaigns.data?.campaigns} loading={campaigns.loading} params={route.params} />}
           {current.id === 'review' && <ReviewsPage invalidCampaignIds={campaignRows.filter(isDamagedCampaign).map(c => c.campaign_id)} selected={route.params.get('set')} slot={route.params.get('slot') || 'a'} coordinating={route.params.get('mode') === 'coordination'} />}
           {current.id === 'pilot' && <LunaPilotPage />}
           {current.id === 'clean-b-plan' && <CleanBPlanPage supportsRun={supportsCleanBRun} startSent={cleanBStartSent} />}

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { LaunchForm } from './Campaigns';
-import { ComparePage } from './Compare';
+import { renderComparison } from '../test/comparison';
 import { ReviewsPage } from './Reviews';
 import { SourceDiff } from './ui';
 import type { Campaign, LabCase, Packet } from './types';
@@ -32,10 +32,10 @@ it('retains each comparison disclosure identity when filtering out another goal'
   }));
   vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(JSON.stringify(
     url.endsWith('/summary')
-      ? { n_runs: 4, engineering_only: true, groups: [], paired_comparisons: { comparisons: pairs, case_profiles: [] } }
+      ? { comparison_sha256: 'a'.repeat(64), n_runs: 4, engineering_only: true, groups: [], paired_comparisons: { comparisons: pairs, case_profiles: [] } }
       : { review_sets: [] },
   ), { headers: { 'Content-Type': 'application/json' } })));
-  const { container } = render(<ComparePage selected={campaign.campaign_id} campaigns={[campaign]} />);
+  const { container } = renderComparison([campaign]);
   await screen.findAllByText('Blöcke · 1 gemeinsam / 1 möglich');
   const initial = container.querySelectorAll<HTMLDetailsElement>('.pair-card details');
   expect(initial).toHaveLength(2);

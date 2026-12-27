@@ -244,7 +244,7 @@ class _WorkbenchAPI:
         app.get("/api/campaigns/{campaign_id}/records")(self.records)
         app.get("/api/campaigns/{campaign_id}/metadata")(self.campaign_metadata)
         app.put("/api/campaigns/{campaign_id}/metadata", responses=CONFLICT_RESPONSE)(self.campaign_metadata_put)
-        app.get("/api/campaigns/{campaign_id}/comparison.csv")(self.comparison_export)
+        app.get("/api/campaigns/{campaign_id}/comparison.csv", responses=CONFLICT_RESPONSE)(self.comparison_export)
         app.get("/api/workspace/backup", responses=CONFLICT_RESPONSE)(self.workspace_backup)
         app.post("/api/campaigns/{campaign_id}/cancel")(self.cancel)
         app.get("/api/campaigns/{campaign_id}/archive", responses=CONFLICT_RESPONSE)(self.archive)
@@ -485,9 +485,12 @@ class _WorkbenchAPI:
                 raise HTTPException(409, str(exc)) from exc
 
     def comparison_export(self, campaign_id: str, review_set_id: str | None = None,
-                          metric: str = "", source: str = "", goal: str = ""):
+                          metric: str = "", source: str = "", goal: str = "", expected_sha256: str | None = None):
         with self.lock:
             report = self.campaign_summary(campaign_id, review_set_id)
+            if expected_sha256 is not None and expected_sha256 != report["comparison_sha256"]:
+                raise HTTPException(409, "Die Vergleichsdaten haben sich geändert. "
+                                         "Bitte aktualisiere die Ansicht und starte den Export erneut.")
             metadata = load_metadata(self.campaign_directory(campaign_id))
             content = comparison_csv(report, campaign_id, display_name=metadata["display_name"],
                                      review_set_id=review_set_id or "", metric=metric, source=source, goal=goal)
@@ -675,7 +678,10 @@ class _WorkbenchAPI:
                 raise HTTPException(400, "Bewertungssatz gehört zu einem anderen Versuch.")
             self.packets(directory)
             results = review.attach_reviews(results, self.latest_combined(directory))
-        return summarize(results)
+        report = summarize(results)
+        # Adjudication can change the report without changing the review set ID.
+        report["comparison_sha256"] = digest(report)
+        return report
 
 
 def _frontend_asset(frontend: Path, parts: tuple[str, ...]) -> Path | None:

@@ -112,6 +112,18 @@ def make_plan(cases: list[dict], *, name: str, repeats: int = 3, seed: int = 202
             "provenance": provenance()}
 
 
+def _matches_field(key: str, actual: Any, expected: Any) -> bool:
+    """Keep JSON flags, counts and seeds distinct even when True == 1 == 1.0."""
+    if key in {"limits", "provider_config"} and isinstance(actual, dict):
+        # CLI and provider settings allow either numeric form for these fields.
+        actual = actual.copy()
+        for field in ("timeout_seconds", "temperature"):
+            value = actual.get(field)
+            if type(value) in (int, float) and value == expected.get(field):
+                actual[field] = expected[field]
+    return digest(actual) == digest(expected)
+
+
 def validate_plan(plan: dict) -> None:
     if type(plan.get("schema_version")) is not int or plan.get("schema_version") != SCHEMA_VERSION or plan.get("kind") != "study_plan":
         raise ValueError("Unsupported study plan schema; no automatic migration")
@@ -124,7 +136,7 @@ def validate_plan(plan: dict) -> None:
     expected = make_plan(plan["cases"], name=plan["name"], repeats=plan["repeats"],
                          seed=plan["base_seed"], max_part_runs=plan["max_part_runs"], provider_config=provider)
     for key in ("cases", "cases_sha256", "parts", "planned_runs", "variants", "sources", "limits", "provider_config"):
-        if plan.get(key) != expected[key]:
+        if not _matches_field(key, plan.get(key), expected[key]):
             raise ValueError("Study plan mismatch: " + key)
     _validate_provenance(plan.get("provenance"))
 
@@ -178,7 +190,7 @@ def _link_part(plan: dict, part: dict, directory: Path) -> dict:
     expected = {"cases_sha256": digest(subset), "order_seed": part["order_seed"],
                 "limits": plan["limits"], "provider_config": plan["provider_config"]}
     for key, value in expected.items():
-        if manifest.get(key) != value:
+        if not _matches_field(key, manifest.get(key), value):
             raise ValueError(part["part_id"] + " campaign mismatch: " + key)
     if digest(manifest.get("schedule")) != part["schedule_sha256"]:
         raise ValueError("Campaign schedule differs from the frozen part")
@@ -283,17 +295,19 @@ def _report_part(directory: Path, part: dict, cases: dict, review: Path | None) 
         row = _read_json(directory / relative, expected_sha256=files[relative])
         _check_report_record(row, cases[row["case_id"]], part["fixture_seed"])
         rows.append(row)
+    prefix = f"{part['part_id']}/"
     version = None
     if review is not None:
         version = review.resolve().relative_to(directory.resolve()).as_posix()
         if version not in part["verified_review_versions"]:
             raise ValueError("Select one verified combined review version per part")
-        rows = attach_reviews(rows, _read_json(directory / version, expected_sha256=files[version]))
+        combined = _read_json(directory / version, expected_sha256=files[version])
+        scoped = attach_reviews(rows, combined, run_id_prefix=prefix)
+    else:
+        scoped = [{**row, "run_id": prefix + row["run_id"]} for row in rows]
     details = {"part_id": part["part_id"], "campaign_manifest_sha256": part["campaign_manifest_sha256"],
                "case_ids": sorted({row["case_id"] for row in rows}),
                "recorded_runs": len(rows), "run_ids": [row["run_id"] for row in rows], "review_version": version}
-    # Scope local IDs only in the evaluator's view, after matching original review hashes.
-    scoped = [{**row, "run_id": f"{part['part_id']}/{row['run_id']}"} for row in rows]
     return scoped, details
 
 

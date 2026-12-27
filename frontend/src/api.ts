@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Health, SessionUser } from './types';
 
 export const hosted = import.meta.env.VITE_HOSTED === 'true';
@@ -229,11 +229,15 @@ export function navigate(page: string, params: Record<string, string> = {}) {
 }
 export function useRoute() {
   const read = () => {
-    const [page, query = ''] = window.location.hash.slice(1).split('?');
-    return { page: page || 'overview', params: new URLSearchParams(query) };
+    const hash = window.location.hash.slice(1);
+    const separator = hash.indexOf('?');
+    const page = separator < 0 ? hash : hash.slice(0, separator);
+    const params = new URLSearchParams(separator < 0 ? '' : hash.slice(separator));
+    return { page: page || 'overview', params };
   };
   const [route, setRoute] = useState(read);
-  useEffect(() => {
+  // Subscribe before a page effect can canonicalize its initial URL.
+  useLayoutEffect(() => {
     let epoch = crypto.randomUUID();
     const index = () => {
       const state = window.history.state;

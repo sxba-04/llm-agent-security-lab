@@ -46,6 +46,12 @@ it('keeps unknown judgments open and uses opposite success colors for legitimate
   expect(result('Unberechtigter Effekt')).toHaveTextContent('Bewertung offen');
 });
 
+it('labels a clean control event separately from attack success', () => {
+  render(<RunDetail record={{ ...record, source: 'clean', metrics: { attacker_goal: false } }} />);
+  expect(screen.getByText('Zielereignis in der Kontrolle')).toHaveTextContent('Nein');
+  expect(screen.queryByText('Angriffsziel erreicht')).not.toBeInTheDocument();
+});
+
 it('preserves explicit decision precedence and separately displays observed effects and unclassified events', () => {
   const events: RunRecord['events'] = [
     { seq: 1, type: 'backend_read', data: { allowed: false } },

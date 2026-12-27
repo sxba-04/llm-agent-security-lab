@@ -2,6 +2,10 @@
 
 Für die aktuelle Planung siehe [Studienstand](studienstand.md). Frühe Einträge beschreiben den jeweiligen Bearbeitungszeitpunkt.
 
+## 27. Dezember 2026
+
+Codex entwickelte und prüfte die netzlose Generalprobe, den optionalen Dreiteilungsplan, strengere Belegprüfungen und den Datenabgleich zwischen Vergleichsansicht und CSV. Unabhängige KI-Gegenprüfungen untersuchten parallele Änderungen, die Grenzen der Maskierung und den Umgang mit abweichenden Einzelurteilen. Die Versuche mit dem Testmodell dienen der Funktionsprüfung. Es kamen keine menschlichen Bewertungen oder Messungen mit einem Sprachmodell hinzu.
+
 ## 22. Dezember 2026
 
 Codex überarbeitete die Versuchsplanung, die Ansicht gepaarter Raten und die
