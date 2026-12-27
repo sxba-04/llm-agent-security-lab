@@ -27,7 +27,8 @@ class VMImageTests(unittest.TestCase):
             self.assertNotIn(name, names)
             names.add(name)
         self.assertEqual(sum(name.startswith("linux-image-") for name in names), 1)
-        self.assertTrue({"busybox-static", "bubblewrap", "libseccomp2", "util-linux", "python3.13-minimal"} <= names)
+        for required in ("busybox-static", "bubblewrap", "libseccomp2", "util-linux", "python3.13-minimal"):
+            self.assertIn(required, names)
         for path in image.GUEST_FILES:
             self.assertTrue((image.ROOT / path).is_file(), path)
 
@@ -68,7 +69,8 @@ class VMImageTests(unittest.TestCase):
         def fake_cpio(command, *, cwd, input, stdout, check):
             self.assertEqual(cwd, tree)
             self.assertTrue(check)
-            self.assertTrue({"cpio", "--null", "--owner=0:0", "--reproducible", "newc"} <= set(command))
+            for required in ("cpio", "--null", "--owner=0:0", "--reproducible", "newc"):
+                self.assertIn(required, command)
             self.assertEqual(input, b"init\0lab\0lab/demo file\0usr\0usr/lib\0usr/lib/x86_64-linux-gnu\0"
                                     b"usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2\0")
             stdout.write(b"synthetic cpio")

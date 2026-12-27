@@ -106,8 +106,9 @@ class VMBackupTests(unittest.TestCase):
         altered += [valid + b" ", valid.replace(b"{", b'{"schema_version":1,', 1), b"x" * (backup._LIMIT + 1)]
         for index, raw in enumerate(altered):
             self.path.write_bytes(raw)
+            checksum = hashlib.sha256(raw).hexdigest()
             with self.subTest(case=index), self.assertRaises(ValueError):
-                backup.restore(self.path, hashlib.sha256(raw).hexdigest(), self.target)
+                backup.restore(self.path, checksum, self.target)
             self.assertFalse(self.target.exists())
 
     def test_reject_foreign_hard_link_when_supported(self):
