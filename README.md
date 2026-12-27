@@ -131,12 +131,14 @@ Eine Python-Umgebung ist keine Sicherheitssandbox. Vor echten Angriffsversuchen 
 
 ## Zusammenarbeit
 
+Zum Weiterarbeiten zuerst den [Studienstand](docs/studienstand.md) und die [geltenden Freigaben](docs/freigaben.md) prüfen. Die [Arbeitsweise](docs/workflow.md) beschreibt die Aufgabenteilung zwischen Team und KI. Für Codex gilt [AGENTS.md](AGENTS.md). Für ChatGPT gibt es eine [kopierfertige Projektanweisung](docs/chatgpt-projektanweisungen.txt).
+
 Änderungen laufen über [Pull Requests](docs/workflow.md) mit [Gegenprüfung](docs/review-settings.md).
 Die [Sicherheitsregeln](SECURITY.md) gelten auch für Entwicklungsarbeiten.
 Das Team dokumentiert [Entscheidungen](docs/decisions.md) und
 [Beiträge einschließlich KI-Unterstützung](docs/contributions.md) getrennt.
 
-Vor dem Zusammenführen müssen die Tests und angeforderten Reviews für den aktuellen Commit abgeschlossen und sämtliche Befunde geprüft sein; ausdrücklich genehmigte Ausnahmen werden gemäß Arbeitsablauf dokumentiert. Die vorhandenen Tests ersetzen keine abgeschlossene Gegenprüfung.
+Vor dem Merge müssen CI, Codex-Code- und Security-Review sowie eine unabhängige technische Gegenprüfung für den aktuellen Commit vorliegen. Befunde und ausdrücklich genehmigte Ausnahmen werden gemäß Arbeitsablauf behandelt.
 
 Der [Schutz von `main`](docs/branch-protection.md) verlangt Pull Requests, die konfigurierten erfolgreichen Pflichtprüfungen, einen aktuellen Basisstand und erledigte Review-Gespräche. Force-Push und Löschen sind gesperrt; es gibt keine Bypass-Liste.
 

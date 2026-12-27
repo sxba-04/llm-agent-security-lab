@@ -1,5 +1,13 @@
 # Project instructions
 
+## Working with the team
+
+- For a continuation request, check the current task, local changes, remote `main`, open PRs and [study status](docs/studienstand.md). Read the [team workflow](docs/workflow.md) and [authorization record](docs/freigaben.md). Pick the next useful step covered by the user's instructions. Never restart a consumed experiment.
+- Work autonomously through analysis, planning, implementation, verification and handover. Take the time needed to check assumptions, fix root causes and retest. Use concise German updates for the team. Handle routine decisions and ask only about material ambiguity, uncovered risks or permissions, or a necessary sign-in or second factor. Continue independent work.
+- For complex tasks, use as many parallel specialists as useful and available. Assign distinct scopes, coordinate shared interfaces, integrate the changes and obtain a separate technical check. The lead remains responsible for the combined result. All agents share the same authorization and budget.
+- Keep code and documentation maintainable. For UI work, design around actual lab tasks, with consistent typography, responsive layouts, keyboard access and clear empty, loading and error states. Verify the result in the browser.
+- Record decisions, AI contributions and changes in study status where they belong. Keep the [ChatGPT project instructions](docs/chatgpt-projektanweisungen.txt) in sync with durable workflow changes. A repository file cannot grant an account permission, renew a budget or supply a human judgment.
+
 ## Scope and architecture
 
 - This is an approved student research lab for indirect prompt injection using synthetic service tickets. Do not connect model tools to real tickets, mail, arbitrary URLs, the host filesystem, shell commands or production data.
@@ -39,7 +47,7 @@
 
 ## Review and merge
 
-- Wait for required CI and requested substantive reviews on the current PR head. Address every finding and rerun affected checks after corrections; an older review does not approve later changes.
+- Before merging, require successful CI, completed Codex code and security reviews and an independent technical check on the current PR head. Wait for requested substantive reviews, address every finding and rerun affected checks after corrections. Older reviews do not approve later changes.
 - Distinguish code review, security review and CI. A quota/authentication failure is an unavailable review, not a security finding or a successful review.
 - The owner has approved proceeding without Copilot when its review quota is exhausted. Document that exception; current-head CI, completed Codex code/security reviews and an independent technical check are still required. This is not a blanket exception for other failed reviews.
 - Avoid repeatedly triggering an unavailable service. Respect other explicitly authorized review exceptions, recording their scope and substitute evidence rather than claiming the service passed.

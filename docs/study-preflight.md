@@ -226,6 +226,8 @@ Der Kindprozess arbeitet in eigenen Linux-Namespaces mit leerem Ausgabeverzeichn
 
 ## Einmaliger Entwicklungspilot
 
+**Der Start vom 27. Dezember 2026 ist verbraucht.** Die folgenden Beispiele dokumentieren die damalige Vorbereitung. Der [unterbrochene Versuch](studienstand.md) bleibt auch nach einer Wiederherstellung gesperrt. Für eine neue Serie gelten die [Freigaben](freigaben.md).
+
 Der isolierte Linux-Start ist auf die zwölf überarbeiteten Entwicklungsfälle mit 96 Positionen beschränkt. Keine neue Startfunktion wird in der Werkbank angeboten. Die gesicherte Instanz des Buchungsprotokolls mit den 32 abgeschlossenen Buchungen aus A17 und B bildet den Anfangsbestand. Ein einziger Ausführungsort führt die Buchungen für den Vergleich fort. Währenddessen müssen alle anderen kostenpflichtigen Starts ruhen. Eine alte Sicherung darf nie als neuer Startpunkt verwendet werden.
 
 Zuerst den unveränderten Stand in einem sauberen Checkout proben. Der folgende Belastungstest erzeugt nur in einem temporären Verzeichnis 1.152 Buchungen über jeweils 0,0055296 EUR. Er prüft den Neustart nach offener und abgeschlossener Buchung, die Sperre bei offener Reservierung, einen doppelten Index und das Anfragelimit. Der zweite Befehl erzeugt ausschließlich den Prüfwert des aktiven Plans.

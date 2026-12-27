@@ -1,6 +1,6 @@
 # Modellzugang und Budget
 
-Das Labor startet standardmäßig mit einem lokalen Testmodell. Am 19. November 2026 wurden der einmalige A17-Pilot und die saubere B-Serie abgeschlossen. Die folgenden Startanweisungen dokumentieren die Voraussetzungen dieser Versuche. Die [nächste Vergleichsstufe](comparison-readiness.md) benötigt eine eigene Entscheidung.
+Das Labor startet standardmäßig mit einem lokalen Testmodell. Am 19. November 2026 wurden der einmalige A17-Pilot und die saubere B-Serie abgeschlossen. Die folgenden Startanweisungen dokumentieren die Voraussetzungen dieser Versuche. Der einmalige Linux-Entwicklungspilot wurde am 27. Dezember 2026 unterbrochen und bleibt gesperrt. Vor einer neuen Serie [Studienstand](studienstand.md) und [Freigaben](freigaben.md) prüfen.
 
 ## Versuchsplan in der Werkbank
 
@@ -274,7 +274,7 @@ technischen Prüfungen entstanden mit KI-Unterstützung.
 
 ## Kosten planen
 
-Das vereinbarte Gesamtbudget beträgt höchstens **250 EUR** einschließlich Entwicklung, Pilot und Hauptmessung. Zunächst wird eine kleine Teilgrenze für den echten Pilot verwendet. Aus den tatsächlich erfassten Modellanfragen und Tokenwerten wird der restliche Aufwand hochgerechnet.
+Das vereinbarte Gesamtbudget beträgt höchstens **250 EUR** einschließlich Entwicklung, Pilot und Hauptmessung. Die [Freigaben](freigaben.md) unterscheiden das Gesamtbudget, den begrenzten API-Auftrag und das lokale Limit des einmaligen Piloten. Für weitere Planungen die tatsächlich erfassten Modellanfragen und Tokenwerte heranziehen.
 
 Aktuelle Eingabe- und Ausgabepreise werden für die gewählte Modellkennung geprüft und als EUR-Werte mit dokumentierter Umrechnung und Reserve eingetragen. Die Beispielkonfiguration erfindet keine Preise. Mögliche Steuern, Wechselkursschwankungen und weitere Kosten werden bei der Reserve berücksichtigt.
 
@@ -292,7 +292,7 @@ Die genaue verfügbare Syntax zeigt:
 uv run python -m security_lab run --help
 ```
 
-Beim ersten Pilot wird ein einzelner Entwicklungsfall mit geringer Wiederholungszahl verwendet. Bezahlte Anfragen werden im Entwicklungsstand nicht automatisch wiederholt. Automatische Tests und CI verwenden ausschließlich Testmodelle beziehungsweise simulierte API-Antworten.
+Der allgemeine CLI-Aufruf darf die Startsperre eines verbrauchten Versuchs nicht umgehen. Bezahlte Anfragen werden nicht automatisch wiederholt. Automatische Tests und CI verwenden ausschließlich Testmodelle beziehungsweise simulierte API-Antworten.
 
 ## Quellen für die technische Anbindung
 

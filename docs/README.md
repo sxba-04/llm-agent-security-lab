@@ -2,16 +2,26 @@
 
 **[Aktueller Studienstand](studienstand.md)** · [Online-Werkbank öffnen](https://sxba-04.github.io/llm-agent-security-lab/) · [Lokaler Start](setup-windows.md)
 
-Die regulären Kampagnen laufen mit einem Testmodell. Die beiden abgeschlossenen
+Reguläre Kampagnen in der Werkbank laufen mit einem Testmodell. Die beiden abgeschlossenen
 Vorversuche mit GPT-6 Luna verwendeten ausschließlich saubere Artikel.
-Wie gut die Schutzmaßnahmen wirken, muss der Vergleich noch zeigen.
+Der isolierte Entwicklungspilot wurde unterbrochen. Wie gut die Schutzmaßnahmen wirken, bleibt offen.
+
+## Gemeinsam weiterarbeiten
+
+| Wo geht es weiter? | Maßgebliche Unterlage |
+|---|---|
+| Neuer Chat oder Wechsel des Rechners | [Arbeitsweise und Übergabe](workflow.md) · [Aktueller Stand](studienstand.md) |
+| Berechtigungen, Kosten oder eine offene Entscheidung | [Geltende Freigaben](freigaben.md) · [Entscheidungen](decisions.md) |
+| Codex oder ChatGPT einrichten | [Regeln für Entwicklungsagenten](../AGENTS.md) · [Projektanweisungen zum Kopieren](chatgpt-projektanweisungen.txt) |
+
+Den vollständigen Text der Vorlage in den ChatGPT-Projekteinstellungen unter **Anweisungen** einfügen. Änderungen am Repository aktualisieren eine dort eingefügte Kopie nicht automatisch. Die Vorlage verweist deshalb für veränderliche Angaben auf die Projektdateien.
 
 ## Untersuchung vorbereiten
 
 | Aufgabe | Unterlagen |
 | --- | --- |
 | Fragestellung und Messgrößen nachvollziehen | [Versuchsablauf und Bewertung](experiment.md) · [Bedrohungsmodell](threat-model.md) |
-| Ergebnisse der Vorversuche einordnen | [Pilotbefunde und Vergleichsplan vom November](comparison-readiness.md) |
+| Ergebnisse der Vorversuche einordnen | [Pilotbefunde und Vergleichsplan](comparison-readiness.md) |
 | Hauptstudie planen | [Verteilung der Fallpaare](catalog-reservations.md) · [Studienmanifest und Vorprüfung](study-preflight.md) |
 | Vor einem neuen Modellaufruf | [Modellzugang, Freigaben und Kosten](api.md) |
 
