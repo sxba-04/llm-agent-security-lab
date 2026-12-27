@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Health, SessionUser } from './types';
 
 export const hosted = import.meta.env.VITE_HOSTED === 'true';
@@ -236,7 +236,8 @@ export function useRoute() {
     return { page: page || 'overview', params };
   };
   const [route, setRoute] = useState(read);
-  useEffect(() => {
+  // Subscribe before a page effect can canonicalize its initial URL.
+  useLayoutEffect(() => {
     let epoch = crypto.randomUUID();
     const index = () => {
       const state = window.history.state;

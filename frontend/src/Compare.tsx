@@ -1,4 +1,4 @@
-import { useRef, type RefObject } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 import { ArrowDownToLine, ArrowRight, ArrowUp } from 'lucide-react';
 import { navigate, useResource } from './api';
 import { PairedResults, percentage, type Cohort, type Pair } from './ComparePairs';
@@ -74,12 +74,21 @@ export function ComparePage({ campaigns, loading, params }: Readonly<{
   campaigns?: Campaign[]; loading?: boolean; params: URLSearchParams;
 }>) {
   const selection = selectionFrom(params);
+  const validCampaigns = campaigns?.filter(c => !isDamagedCampaign(c)) ?? [];
+  const defaultId = params.size === 0 ? validCampaigns[0]?.campaign_id : undefined;
+  useEffect(() => {
+    const { hash, href } = window.location;
+    if (!defaultId || (hash !== '#compare' && hash !== '#compare?')) return;
+    // Keep this report selected if another operator starts a newer campaign.
+    window.history.replaceState(window.history.state, '', `#compare?${new URLSearchParams({ id: defaultId })}`);
+    // replaceState does not notify the route hook or update its accepted hash.
+    window.dispatchEvent(new HashChangeEvent('hashchange', { oldURL: href, newURL: window.location.href }));
+  }, [defaultId]);
   if (!selection) return <>
     <PageHeader eyebrow="Analyse" title={title} description="Der Link enthält unbekannte, doppelte oder unvollständige Angaben." />
     <button className="button secondary" onClick={() => navigate('compare')}>Vergleich neu auswählen</button>
   </>;
   if (!campaigns) return loading ? <Loading text="Versuche werden geladen …" /> : null;
-  const validCampaigns = campaigns.filter(c => !isDamagedCampaign(c));
   if (!validCampaigns.length) return <>
     <PageHeader eyebrow="Analyse" title={title} description="Vergleiche die Schutzvarianten innerhalb eines Versuchs." />
     <Empty title="Keine prüfbaren Versuche zum Vergleich" action={

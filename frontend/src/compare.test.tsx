@@ -45,6 +45,30 @@ function show(comparisons: unknown[]) {
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
+it('pins the first usable report without adding a history entry or following newer attempts', async () => {
+  const fetch = vi.fn(async (url: string) => Response.json(url.endsWith('/summary')
+    ? { n_runs: 10, groups: [group], paired_comparisons: { comparisons: [pair], case_profiles: [] } }
+    : { review_sets: [] }));
+  vi.stubGlobal('fetch', fetch);
+  const damaged = { ...campaign, campaign_id: 'broken', valid_evidence: false };
+  const view = renderComparison([damaged], '');
+  const previous = window.history.state;
+  const length = window.history.length;
+  expect(window.location.hash).toBe('#compare?');
+  view.updateCampaigns([damaged, campaign]);
+  await screen.findByRole('article');
+  expect(window.location.hash).toBe('#compare?id=synthetic');
+  expect(window.history.state).toEqual(previous);
+  expect(window.history.length).toBe(length);
+  const newer = { ...campaign, campaign_id: 'newer' };
+  view.updateCampaigns([newer, campaign]);
+  expect(screen.getByLabelText('Versuch')).toHaveValue('synthetic');
+  view.updateCampaigns([newer]);
+  expect(screen.getByLabelText('Versuch')).toHaveValue('');
+  expect(window.location.hash).toBe('#compare?id=synthetic');
+  expect(fetch.mock.calls.some(([url]) => url.includes('/newer/'))).toBe(false);
+});
+
 it('keeps paired denominators distinct from unpaired group rates and separates model and mode', async () => {
   show([pair, { ...pair, left_variant: 'F' }, { ...pair, engineering_only: false }, { ...pair, model: 'other' }]);
   const rows = await screen.findAllByRole('article');
