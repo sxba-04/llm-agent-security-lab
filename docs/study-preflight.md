@@ -308,3 +308,7 @@ uv run --locked --extra web python -m analysis.series_drill verify --backup ./se
 ```
 
 **Grenzen.** Der Test vertraut dem Upload-Dienst und der Übergabe der Referenzen durch GitHub. Eine erfolgreiche Prüfung belegt die Übereinstimmung mit diesen Referenzen. Bei einem vorzeitigen Ausfall des ersten Runners können die letzten Dateien oder Job-Ausgaben fehlen. Ein Teilbestand gilt als unvollständig. Die Probe erfasst ausgewählte Schreibgrenzen und simuliert einen Ausfall nach bestätigter Sicherung. Ein Stromausfall während eines Schreibvorgangs, die Dauerhaftigkeit des Messrechners und die vollständige Sicherung echter Laufdaten bleiben gesondert zu prüfen. Auf öffentliche Runner und in deren Artefakte gehören ausschließlich diese synthetischen Testdaten.
+
+### Kaltstart nach unterbrochener Abrechnung
+
+Die [VM-Ausfallprobe](vm-ausfallprobe.md) führt beide synthetischen Prüfungen im selben Linux-Gast aus. Sie beendet den gesamten Gast zwischen dem synchronisierten Teilschreibvorgang und dem atomaren Austausch der dritten Buchung. Ein neuer Gast prüft ausschließlich die Plattenkopie. Unabhängig davon muss die vor dem Ausfall extern gesicherte JSON-Datei zur Rekonstruktion ausreichen. Für die Abnahme am Messort sind der tatsächliche Rückabruf, eine unveränderte Originalplatte, ein anderer Systemstart und eine weiterhin gesperrte offene Buchung erforderlich.

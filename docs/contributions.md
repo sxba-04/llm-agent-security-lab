@@ -4,6 +4,8 @@ Für die aktuelle Planung siehe [Studienstand](studienstand.md). Frühe Einträg
 
 ## 27. Dezember 2026
 
+Codex entwickelte die [private VM-Ausfallprobe](vm-ausfallprobe.md) mit parallelen KI-Beiträgen für Gast, Sicherung, Prüfprogramm und Tests. Eine unabhängige Gegenprüfung führte zu strengeren Prüfungen der Datenträgereinbindung, einheitlichen Dateirechten im Startabbild und einem getrennten Hardlink-Test. Codex führte den Gastabbruch und die Wiederherstellung mit synthetischen Daten durch. Die Messdaten, menschlichen Urteile und Kostenbuchungen der Studie blieben unberührt.
+
 Codex entwickelte und prüfte die netzlose Generalprobe, den optionalen Dreiteilungsplan, strengere Belegprüfungen und den Datenabgleich zwischen Vergleichsansicht und CSV. Unabhängige KI-Gegenprüfungen untersuchten parallele Änderungen, die Grenzen der Maskierung und den Umgang mit abweichenden Einzelurteilen. Die Versuche mit dem Testmodell dienen der Funktionsprüfung. Diese Generalprobe umfasste weder menschliche Bewertungen noch Aufrufe des Modellanbieters.
 
 Für den anschließenden [Entwicklungspiloten](studienstand.md) erstellte Codex mit technischen Gegenprüfungen die Isolation, die Kostenkontrolle und die Belegsicherung ([PR #78](https://github.com/sxba-04/llm-agent-security-lab/pull/78)). Nach dem Abbruch wurden die 43 vollständig gespeicherten Läufe in zwei getrennten KI-Durchgängen explorativ beurteilt. Die Urteile blieben außerhalb der menschlichen Bewertungsfelder. Die Prüfung des technischen Ablaufs und die inhaltliche KI-Auswertung sind getrennt zu betrachten.
