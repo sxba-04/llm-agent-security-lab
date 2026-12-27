@@ -5,6 +5,8 @@ Einzelne Kampagnenarchive bleiben nützlich, enthalten aber beispielsweise noch
 keinem Versuch zugeordnete PDF-Originale nicht. Die Gesamtsicherung verändert
 keine Bewertungen und führt keine Modellaufrufe aus.
 
+Für große, ruhende Bestände gibt es eine [separate Offline-Sicherung in mehreren Teilen](large-backup.md). Das bisherige ZIP-Format und der Download in der Werkbank behalten ihre bisherigen Grenzen.
+
 ## Umfang und Grenzen
 
 | Bestandteil | Verhalten |

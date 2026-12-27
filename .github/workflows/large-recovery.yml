@@ -1,0 +1,119 @@
+name: Synthetic large workspace recovery
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/large-recovery.yml'
+      - 'analysis/large_*.py'
+      - 'tests/test_large_*.py'
+      - 'src/security_lab/backup.py'
+      - 'src/security_lab/archives.py'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/large-recovery.yml'
+      - 'analysis/large_*.py'
+      - 'src/security_lab/backup.py'
+      - 'src/security_lab/archives.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYTHONPATH: src
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+      manifest: ${{ steps.drill.outputs.manifest }}
+      workspace: ${{ steps.drill.outputs.workspace }}
+      report: ${{ steps.drill.outputs.report }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Back up a new 720-run mock study and verify the first restore
+        id: drill
+        shell: bash
+        run: |
+          python -B -S -m analysis.large_drill run "$RUNNER_TEMP/drill" | tee "$RUNNER_TEMP/capture.json"
+          python -I -S - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          data = json.loads((Path(os.environ["RUNNER_TEMP"]) / "capture.json").read_bytes())
+          if (data["source_commit"] != os.environ["GITHUB_SHA"] or data["recorded_runs"] != 720
+                  or data["workspace_files"] != 27372 or data["synthetic_files"] != 25920
+                  or data["model_api_requests"] != 0 or data["engineering_only"] is not True
+                  or data["original_files_matched"] is not True or data["single_archive_rejected"] is not True):
+              raise SystemExit("Unexpected capture")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              for key in ("manifest", "workspace", "report"):
+                  digest = data[key + "_sha256"]
+                  if not re.fullmatch("[0-9a-f]{64}", digest):
+                      raise SystemExit("Invalid capture reference")
+                  print(f"{key}={digest}", file=output)
+          PY
+      - name: Transfer the synthetic bundle only
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: synthetic-volume-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/drill/bundle/manifest.json
+            ${{ runner.temp }}/drill/bundle/part-*.zip
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+
+  restore:
+    needs: capture
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ARTIFACT_ID: ${{ needs.capture.outputs.artifact }}
+      MANIFEST: ${{ needs.capture.outputs.manifest }}
+      WORKSPACE: ${{ needs.capture.outputs.workspace }}
+      REPORT: ${{ needs.capture.outputs.report }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Require independent reference values
+        shell: bash
+        run: |
+          [[ "$ARTIFACT_ID" =~ ^[1-9][0-9]{0,15}$ ]]
+          for digest in "$MANIFEST" "$WORKSPACE" "$REPORT"; do
+            [[ "$digest" =~ ^[a-f0-9]{64}$ ]]
+          done
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.capture.outputs.artifact }}
+          merge-multiple: true
+          digest-mismatch: error
+          path: ${{ runner.temp }}/received/bundle
+      - name: Restore on the fresh runner and recompute the report without rerunning tasks
+        shell: bash
+        run: |
+          python -B -S -m analysis.large_drill verify "$RUNNER_TEMP/received" --sha256 "$MANIFEST" | tee "$RUNNER_TEMP/restore.json"
+          python -I -S - <<'PY'
+          import json, os
+          from pathlib import Path
+          data = json.loads((Path(os.environ["RUNNER_TEMP"]) / "restore.json").read_bytes())
+          if (data["source_commit"] != os.environ["GITHUB_SHA"] or data["source_evidence_complete"] is not True
+                  or data["model_api_requests"] != 0 or data["recorded_runs"] != 720
+                  or data["workspace_files"] != 27372 or data["synthetic_files"] != 25920):
+              raise SystemExit("Incomplete restoration")
+          for key in ("MANIFEST", "WORKSPACE", "REPORT"):
+              if data[key.lower() + "_sha256"] != os.environ[key]:
+                  raise SystemExit(f"Restored {key} digest mismatch")
+          PY

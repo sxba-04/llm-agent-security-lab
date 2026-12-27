@@ -57,7 +57,7 @@ Zur Wiederholung auf einem geeigneten Linux-System dient `python3 scripts/check_
 
 ## Betriebsentscheidung und Abbruchregeln
 
-Die [Betriebsprüfung vom 27. Dezember](render-eignung.md) bestätigte die Persistenz der Werkbank. Der aktuelle Render-Dienst erfüllt die Anforderungen an den Messort nicht. Auch die Sicherung der maximal möglichen Zahl an Einzelbelegen ist vor einer Hauptmessung gesondert nachzuweisen.
+Die [Betriebsprüfung vom 27. Dezember](render-eignung.md) bestätigte die Persistenz der Werkbank. Der aktuelle Render-Dienst erfüllt die Anforderungen an den Messort nicht. Die [Größenprobe](large-backup.md) bestätigt die Wiederherstellung eines ruhenden synthetischen Bestands. Für die laufende Hauptmessung ist die externe Sicherung vollständiger Belege noch nachzuweisen.
 
 Der bestehende Render-Webdienst in Frankfurt führt den B-Worker als Thread im Webprozess mit gemeinsamem Workspace aus. Für eine Vergleichsumgebung fehlen der Nachweis einer wirksamen Trennung vom Webdienst und die Netzprüfung am vorgesehenen Betriebsort. Am Prozess, der später die Anbieteranfragen sendet, muss der erlaubte TLS-Verbindungsaufbau zu `api.openai.com` gelingen. Die dort tatsächlich aktive Zielregel ist zu sichern. Ein eigenes, von außen als erreichbar bestätigtes Kontrollziel muss unter derselben Regel nachweislich gesperrt sein. Sieht der Betriebsplan zusätzlich einen vollständig netzlosen Aufgabenprozess vor, wird dessen Netzsperre separat geprüft. Dazu genügt ein Test ohne Projektschlüssel und ohne Modellanfrage. Die technische Steuerung muss außerdem Buchungen, Startsperren und Originalbelege über Prozessgrenzen hinweg zuverlässig erhalten. [Bedrohungsmodell](threat-model.md)
 

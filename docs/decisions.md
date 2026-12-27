@@ -136,3 +136,9 @@ Die erste Umsetzung dient der netzlosen Ausfallprüfung mit synthetischen Daten.
 ## Eignung des bestehenden Render-Dienstes am 27. Dezember 2026
 
 Nach der [Betriebsprüfung](render-eignung.md) bleibt Render die gemeinsame Werkbank. Auf der bestehenden Instanz sind Aufgabenisolation und Anbieterkanal unvollständig geprüft. Ein Deployment kann einen laufenden Versuch unterbrechen. Ein separater Einmaljob hat keinen Zugriff auf die bestehende Platte. Eine größere Instanz behebt diese Einschränkungen nicht. Für jeden künftigen Messort prüfen wir außerdem die vollständige Wiederherstellung oberhalb der bisherigen Grenze von 10.000 Dateien pro Archiv. Die Entscheidung verändert weder den Tarif noch den Umfang der Versuchsfreigaben.
+
+## Sicherung großer Messreihen am 27. Dezember 2026
+
+Für einen ruhenden Arbeitsbereich verwenden wir bei Bedarf eine [mehrteilige Offline-Sicherung](large-backup.md) mit einem gemeinsamen Manifest. Eine Aufteilung erst bei der Auswertung würde den unveränderten Gesamtbestand ungeschützt lassen. Die Weboberfläche und der bestehende Einzelimport behalten ihre Grenzen. Das neue Verfahren prüft vor der Veröffentlichung, dass Anzahl und Reihenfolge aller Teile feststehen und der gesamte Stand wiederherstellbar ist. Eine übertragene Prüfsumme muss getrennt vom Paket bestätigt werden.
+
+Für die anschließende Betriebsprobe verbinden wir zuerst die vollständigen synthetischen Daten mit der fortlaufenden Buchungssicherung. Die [Dokumentationsprüfung zu Render Sandboxes](render-eignung.md) lässt die praktische Eignung und die Freigabe für zusätzliche Ressourcen offen. Eine neue Buchung oder ein Wechsel des Messorts ist damit nicht verbunden.

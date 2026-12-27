@@ -53,6 +53,8 @@ Der gehostete Workspace liegt auf der persistenten Disk unter `/var/data/securit
 
 Die Rechenarbeit des Sprachmodells kann bei einem externen API-Anbieter stattfinden. Der eigene Dienst übernimmt weiterhin Kontextaufbau, Tool-Gateway, synthetische Ticketwirkungen, Protokollierung und Auswertung. Ein API-Modell benötigt hier weder lokale Modellgewichte noch eine GPU; seine Anbindung ändert nichts an den zu prüfenden Grenzen oder der gesonderten Freigabe echter, gegebenenfalls kostenpflichtiger Modellaufrufe.
 
+Das [mehrteilige Offline-Format](large-backup.md) bindet alle Teile an ein Manifest mit getrennt aufbewahrter Prüfsumme. Die Grenzen für Dateizahl und Datenmenge gelten über alle Teile hinweg. Die Prüfung erfolgt in einem neuen Verzeichnis. Sie startet weder enthaltene Programme noch alte Versuche. Der Export setzt einen ruhenden, vertrauenswürdig verwalteten Arbeitsbereich voraus. Die Sicherung während einer laufenden Anfrage bleibt eine eigene Anforderung.
+
 ### Weiterhin geltende Grenzen
 
 - Die Anwendung verwendet lokal wie gehostet ausschließlich synthetische Daten. Zusätzliche Agententools, öffentliche Registrierung oder voneinander isolierte Mandanten wären weitere Änderungen dieses Modells.
