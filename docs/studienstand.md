@@ -4,7 +4,7 @@
 
 **Der Entwicklungspilot wurde während des 44. Laufs unterbrochen.** Die Basisaufgabe funktioniert grundsätzlich mit GPT-6 Luna. Wie gut die Schutzmaßnahmen wirken, bleibt offen.
 
-**Nächste Etappe** – Den Anbieterabgleich für Reservierung 99 prüfen und parallel einen ausfallsicheren Ablauf mit synthetischen Antworten erproben. Dazu Prozessabbruch, Sicherung und Wiederherstellung ohne erneuten Versand testen. Eine neue kostenpflichtige Serie bedarf einer eigenen Entscheidung.
+**Nächste Etappe** – Für Reservierung 99 den endgültigen Anbieterbeleg prüfen. Die [synthetische Abbruchprobe](study-preflight.md#abbruchprobe-mit-synthetischen-antworten) anschließend am vorgesehenen dauerhaften Ausführungsort mit getrenntem Sicherungsspeicher wiederholen. Dort auch einen Verlust der gesamten Ausführungsumgebung mit einer laufenden, rein synthetischen Serie und extern erhaltenem Buchungsverlauf erproben. Eine neue kostenpflichtige Serie bedarf einer eigenen Entscheidung.
 
 ## Stand des Entwicklungspiloten
 
@@ -20,6 +20,16 @@ Am 27. Dezember 2026 wurden nach der [isolierten Generalprobe](study-preflight.m
 Die Reihenfolge gruppiert die Fälle nach Zielklasse. Die fünf vollständigen Blöcke enthalten alle vier G1-Fälle, einen G2-Fall und keinen G3-Fall. Dieser Ausschnitt eignet sich zur technischen Fehlersuche. Für einen Vergleich über alle drei Zielklassen fehlt die Datenbasis. Es gibt keine menschlichen Bewertungen dieser Serie.
 
 Die Originale bleiben mit den Buchungen getrennt von der regulären Auswertung erhalten. Der [einmalige Start](study-preflight.md#einmaliger-entwicklungspilot) ist verbraucht. Keine Anfrage wiederholen und keine fehlenden Positionen ergänzen. Vor einer neuen Serie die offene Buchung klären, eine dauerhaft laufende Umgebung mit gesicherten Belegen prüfen und den vollständigen Plan separat festschreiben.
+
+Für den Abgleich zählen das damalige Anbieterprojekt, der Pilotschlüssel und der gesamte Versuchszeitraum in UTC. Den endgültigen Verbrauch einschließlich möglicher Nachbuchungen gegen die 98 Quittungen prüfen. Der isolierte Sender protokolliert die Sperre vor der Übergabe der Anfrage. Dieser Nachweis allein sagt daher nichts über deren Abrechnung aus. Ohne eindeutige Zuordnung bleibt der Betrag reserviert. Den Abgleich getrennt dokumentieren und keine Originalbuchung überschreiben.
+
+## Technische Abbruchprobe
+
+Am 27. Dezember 2026 wurde unter Windows je ein eigener Python-Prozess an fünf festgelegten Stellen beendet. Bei allen fünf Proben stimmten die wiederhergestellten Dateien bytegenau mit den gesicherten Originalen überein. Alle zehn Startversuche im jeweiligen Original und in seiner Kopie wurden abgewiesen. Eine weitere Wiederherstellung anhand der getrennten Prüfsumme kam ohne Aufgabenprozess aus. Die Probe nutzte ausschließlich erfundene Antworten und Testpreise. Sie zeigt, dass eine offene Buchung sowohl vor als auch nach dem simulierten Versand bestehen kann. Für Reservierung 99 ergibt sich daraus kein Nachweis über den tatsächlichen Versand.
+
+Nach dem lokalen Test wurde das fertige Probenpaket extern gespeichert, erneut abgerufen und mit der [getrennt festgehaltenen Prüfsumme](https://github.com/sxba-04/llm-agent-security-lab/pull/80) wiederhergestellt. Alle 14 Dateien der fünf Zustände stimmten bytegenau mit den ursprünglichen Probedaten überein. Ein Ausfall des Rechners oder des Speichermediums während einer laufenden Serie und die lückenlose Sicherung des gesamten Versuchs sind weiterhin ungeprüft.
+
+## Kostenplanung
 
 Unter den bisherigen Preisannahmen ergeben sich auf volle Cent aufgerundete Planlimits von 6,38 EUR für den Pilot und 15,93 EUR je Teil bei [drei gleich großen Teilen](catalog-reservations.md). Zusammen sind das 54,17 EUR. Die bisherige Teilung 480 und 240 würde bei identischen Teilbudgets von 31,86 EUR einschließlich Pilot 70,10 EUR binden. Das sind konfigurierte Grenzen für einen Planungsfall. Verbrauch, Guthaben und Wechselkurs müssen am Einsatzort separat abgeglichen werden.
 
