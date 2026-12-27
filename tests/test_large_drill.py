@@ -23,11 +23,11 @@ class LargeDrillTests(unittest.TestCase):
 
     def test_fixed_plan_uses_only_development_copies(self):
         plan = drill._plan()
-        self.assertEqual([240, 240, 240], [part["planned_runs"] for part in plan["parts"]])
+        self.assertEqual([part["planned_runs"] for part in plan["parts"]], [240, 240, 240])
         self.assertEqual(plan["planned_runs"], 720)
         self.assertEqual(plan["provider_config"], {"provider": "mock", "engineering_only": True})
         self.assertFalse(plan["main_experiment_approved"])
-        self.assertEqual(30, len({case["case_id"] for case in plan["cases"]}))
+        self.assertEqual(len({case["case_id"] for case in plan["cases"]}), 30)
 
     def test_recalculation_requires_every_position_and_never_reruns_the_model(self):
         workspace = self.small_workspace()
