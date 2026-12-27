@@ -56,6 +56,7 @@ def check_history(workspace):
     a17 = verify_pilot_ledger(root, entries)
     series = verify_paid_attempt(root, expected_reservations=entries)
     if (not a17 or not series or series["state"] != "completed"
+            or series["unpublished_writes"] or series["unindexed_campaign_files"]
             or series["recorded_runs"] != 12 or len(a17) + series["reservations"] != len(entries)):
         raise ValueError("Both original pilots must account for the entire restored ledger")
     return fingerprint
@@ -97,7 +98,8 @@ REQUIRED_CHECKS = {
 
 def _check_observation(observation, plan, mock):
     checks = observation["checks"]
-    if (observation["status"] != "passed" or not isinstance(checks, dict) or set(checks) != REQUIRED_CHECKS
+    if (observation["status"] != "passed" or observation.get("preflight_passed") is not True
+            or not isinstance(checks, dict) or set(checks) != REQUIRED_CHECKS
             or not all(passed is True for passed in checks.values())):
         raise ValueError("Worker isolation checks failed")
     if (digest(mock) != digest(offline_plan(plan)) or observation["mock_plan_sha256"] != digest(mock)
@@ -116,7 +118,7 @@ def _receipt(objects):
             "paid_run_authorized": False, "model_api_requests": 0}
 
 
-def verify(directory, plan_sha256, receipt_sha256):
+def verified_claim(directory, plan_sha256, receipt_sha256):
     """Check a copied receipt against an external digest and recompute the full report."""
     directory = reject_symlinks(directory)
     reject_symlinks(directory / "worker/campaign")
@@ -134,6 +136,11 @@ def verify(directory, plan_sha256, receipt_sha256):
     computed = _checked_report(objects["mock"], objects["evidence"], directory)
     if digest(computed) != digest(objects["report"]):
         raise ValueError("Recomputed report differs")
+    return receipt, claim
+
+
+def verify(directory, plan_sha256, receipt_sha256):
+    receipt, _ = verified_claim(directory, plan_sha256, receipt_sha256)
     return receipt
 
 

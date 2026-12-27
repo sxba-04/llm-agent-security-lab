@@ -15,19 +15,25 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import secrets
+import select
 import socket
 import socketserver
 import subprocess
 import sys
 import tempfile
 import threading
+import time
 
 
 RUNTIME = "/usr/bin/python3"
 BWRAP = "/usr/bin/bwrap"
 UNSHARE = "/usr/bin/unshare"
 MARKER = "LAB_SYNTHETIC_PARENT_MARKER"
+MAX_FRAME = 4096
+PREFLIGHT_SECONDS = 12
+START = b'{"start":true}\n'
 
 
 def namespace_ids():
@@ -35,7 +41,7 @@ def namespace_ids():
 
 
 def child_observations(spec):
-    """This function and namespace_ids are the complete, fixed child program."""
+    """Observe the actual worker boundary before importing any lab code."""
     import errno
 
     def access(path, mode):
@@ -92,6 +98,92 @@ def child_observations(spec):
                 name: status[name].strip() for name in ("CapInh", "CapPrm", "CapEff", "CapBnd", "CapAmb")}}
 
 
+def child_gate(interactive=False):
+    """Only a complete release permits this process to continue."""
+    import signal
+
+    signal.alarm(PREFLIGHT_SECONDS)
+    config = sys.stdin.buffer.readline(MAX_FRAME + 1)
+    if len(config) > MAX_FRAME or not config.endswith(b"\n"):
+        raise SystemExit(2)
+    observation = child_observations(json.loads(config))
+    print(json.dumps(observation), flush=True)
+    if interactive:
+        # The parent commits the fixed start marker before releasing this process.
+        signal.alarm(180)
+    receive = sys.stdin.buffer.readline if interactive else sys.stdin.buffer.read
+    if receive(len(START) + 1) != START:
+        raise SystemExit(2)
+    signal.alarm(0)
+
+
+def _read_chunk(stream, size, deadline, timeout):
+    remaining = deadline - time.monotonic()
+    if remaining <= 0 or not select.select([stream], [], [], remaining)[0]:
+        raise subprocess.TimeoutExpired("fixed worker", timeout)
+    return os.read(stream.fileno(), size)
+
+
+def _read_frame(stream):
+    """A single bounded line, with one deadline even for partial writes."""
+    deadline = time.monotonic() + PREFLIGHT_SECONDS
+    data = bytearray()
+    while b"\n" not in data:
+        chunk = _read_chunk(stream, MAX_FRAME + 1 - len(data), deadline, PREFLIGHT_SECONDS)
+        if not chunk:
+            raise ValueError("Fixed child unavailable: incomplete observations")
+        data.extend(chunk)
+        if len(data) > MAX_FRAME:
+            raise ValueError("Worker observation exceeds the frame limit")
+    if data.startswith((b"unshare:", b"bwrap:")):
+        reason = "Operation not permitted" if b"Operation not permitted" in data else "launcher error"
+        raise ValueError("Fixed child unavailable: " + reason)
+    try:
+        observation = json.loads(data)
+    except (ValueError, RecursionError) as error:
+        raise ValueError("Invalid worker observation") from error
+    if not isinstance(observation, dict) or data != (json.dumps(observation) + "\n").encode():
+        raise ValueError("Expected exactly one worker observation")
+    return observation
+
+
+def _run_released(worker, exchange, timeout):
+    worker.stdin.write(START)
+    if exchange is not None:
+        from security_lab.pilot_worker import serve_pilot
+
+        worker.stdin.flush()
+        serve_pilot(worker, exchange)
+    worker.stdin.close()
+    deadline = time.monotonic() + timeout
+    extra = _read_chunk(worker.stdout, 1, deadline, timeout)
+    if extra or worker.wait(timeout=max(0, deadline - time.monotonic())) != 0:
+        raise ValueError("Fixed worker failed after isolation preflight")
+
+
+def _exchange(cmd, config, assess, timeout, *, release=None, exchange=None):
+    """Keep the original worker waiting while the parent checks its observations."""
+    frame = (json.dumps(config) + "\n").encode()
+    if len(frame) > MAX_FRAME:
+        raise ValueError("Worker configuration exceeds the frame limit")
+    with subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                          env={"LC_ALL": "C", MARKER: secrets.token_hex(12)}, close_fds=True) as worker:
+        try:
+            worker.stdin.write(frame)
+            worker.stdin.flush()
+            evidence = _read_frame(worker.stdout)
+            checks = assess(evidence)
+            passed = len(checks) == 14 and all(value is True for value in checks.values())
+            if passed:
+                if release is not None:
+                    release(evidence, checks)
+                _run_released(worker, exchange, timeout)
+            return evidence, checks, passed
+        finally:
+            if worker.poll() is None:
+                worker.kill()
+
+
 class Echo(socketserver.StreamRequestHandler):
     def handle(self):
         self.request.settimeout(1)
@@ -141,7 +233,12 @@ def runtime_mounts():
 
 def classify(parent, child, private_preserved, input_preserved, output_matches, expected_input_hex):
     """Assess child observations only after positive host controls succeeded."""
-    return {"distinct_namespaces": all(parent[key] != child["namespaces"][key] for key in ("mnt", "pid", "net", "user")),
+    def distinct(key):
+        observed = child["namespaces"][key]
+        return (isinstance(observed, str) and re.fullmatch(key + r":\[[0-9]+\]", observed) is not None
+                and observed != parent[key])
+
+    return {"distinct_namespaces": all(distinct(key) for key in ("mnt", "pid", "net", "user")),
             "only_loopback_interface": child["interfaces"] == ["lo"],
             "parent_tcp_unreachable": child["parent_connect"] in {"ENETUNREACH", "EHOSTUNREACH", "ECONNREFUSED"},
             "private_absent_for_read_and_write": child["private_read"] == child["private_write"] == "ENOENT",
@@ -149,25 +246,25 @@ def classify(parent, child, private_preserved, input_preserved, output_matches, 
             "input_read_only": (child["input_read"] == "allowed" and child["input_observed_hex"] == expected_input_hex
                                 and child["input_write"] == "EROFS" and input_preserved),
             "writable_output_returned": child["output_write"] == "allowed" and output_matches,
-            "only_fixed_environment": (child["environment_is_fixed"] and
+            "only_fixed_environment": (child["environment_is_fixed"] is True and
                                        set(child["environment_keys"]) in ({"LC_ALL"}, {"LC_ALL", "PWD"})),
-            "no_new_privileges": child["no_new_privs"] == 1,
+            "no_new_privileges": type(child["no_new_privs"]) is int and child["no_new_privs"] == 1,
             "no_permitted_effective_inheritable_or_ambient_caps": all(
                 int(child["capabilities"][key], 16) == 0 for key in ("CapPrm", "CapEff", "CapInh", "CapAmb"))}
 
 
-def _mock_mounts(directory: Path) -> list[str]:
+def _worker_mounts(directory: Path, *, pilot: bool) -> list[str]:
     """Expose just the fixed program, input and an empty output directory."""
     from security_lab.documents import reject_symlinks
 
     root = Path(__file__).resolve().parents[1]
     directory = reject_symlinks(directory)
-    plan = reject_symlinks(directory / "mock.json")
+    plan = reject_symlinks(directory / ("plan.json" if pilot else "mock.json"))
     if not plan.is_file():
-        raise ValueError("Missing offline plan")
+        raise ValueError("Missing pilot plan" if pilot else "Missing offline plan")
     files = [root / name for name in ("pyproject.toml", "uv.lock", ".python-version")]
     files.extend(sorted((root / "src/security_lab").rglob("*.py")))
-    mounts = ["--ro-bind", str(plan), "/mock.json"]
+    mounts = ["--ro-bind", str(plan), "/pilot.json" if pilot else "/mock.json"]
     for path in files:
         mounts.extend(["--ro-bind", str(reject_symlinks(path)), "/lab/" + path.relative_to(root).as_posix()])
     output = directory / "worker"
@@ -175,20 +272,53 @@ def _mock_mounts(directory: Path) -> list[str]:
     return [*mounts, "--bind", str(output), "/output"]
 
 
-def run_probe(*, rehearsal_dir: Path | None = None):
+def _mock_mounts(directory: Path) -> list[str]:
+    return _worker_mounts(directory, pilot=False)
+
+
+def _worker_program(mounts, rehearsal_dir, pilot_dir):
+    plan_sha256 = None
+    program = ("import json,os,socket,sys\n"
+               f"MAX_FRAME={MAX_FRAME}\nPREFLIGHT_SECONDS={PREFLIGHT_SECONDS}\nSTART={START!r}\n"
+               + inspect.getsource(namespace_ids) + inspect.getsource(child_observations)
+               + inspect.getsource(child_gate) + f"\nchild_gate(interactive={pilot_dir is not None})\n")
+    if rehearsal_dir is not None:
+        mounts.extend(_mock_mounts(rehearsal_dir))
+        program += ("\nsys.path.insert(0, '/lab/src')\n"
+                    "from security_lab.pilot_rehearsal import run_mock\n"
+                    "run_mock()\n")
+    if pilot_dir is not None:
+        from security_lab.batch import digest
+        from security_lab.documents import reject_symlinks
+        from security_lab.pilot_worker import checked_plan
+
+        plan_sha256 = digest(checked_plan(reject_symlinks(pilot_dir / "plan.json")))
+        mounts.extend(_worker_mounts(pilot_dir, pilot=True))
+        program += ("\nsys.path.insert(0, '/lab/src')\n"
+                    "from security_lab.pilot_worker import run_pilot\n"
+                    f"run_pilot({plan_sha256!r})\n")
+    return program, plan_sha256
+
+
+def _validate_mode(rehearsal_dir, pilot_dir, before_start, exchange):
+    if pilot_dir is not None:
+        if rehearsal_dir is not None or not callable(exchange) or not callable(before_start):
+            raise ValueError("Pilot mode requires a dedicated directory and both control callbacks")
+    elif exchange is not None or before_start is not None:
+        raise ValueError("Callbacks are only accepted for the dedicated pilot")
     if platform.system() != "Linux":
         raise ValueError("A Linux namespace environment is required")
+
+
+def run_probe(*, rehearsal_dir: Path | None = None, pilot_dir: Path | None = None,
+              before_start=None, exchange=None):
+    """Release the same fixed worker only after all checks and the optional pilot claim."""
+    _validate_mode(rehearsal_dir, pilot_dir, before_start, exchange)
     versions = {"bubblewrap": system_output([BWRAP, "--version"]).strip(),
                 "unshare": system_output([UNSHARE, "--version"]).strip()}
     executable, mounts = runtime_mounts()
     parent = namespace_ids()
-    fixed_child = ("import json,os,socket,sys\n" + inspect.getsource(namespace_ids) + "\n" +
-                   inspect.getsource(child_observations) + "\nprint(json.dumps(child_observations(json.load(sys.stdin))))")
-    if rehearsal_dir is not None:
-        mounts.extend(_mock_mounts(rehearsal_dir))
-        fixed_child += ("\nsys.path.insert(0, '/lab/src')\n"
-                        "from security_lab.pilot_rehearsal import run_mock\n"
-                        "run_mock()\n")
+    fixed_child, plan_sha256 = _worker_program(mounts, rehearsal_dir, pilot_dir)
     with tempfile.TemporaryDirectory(prefix="lab-isolation-", dir="/tmp") as root:
         private, given, output = (Path(root) / name for name in ("parent-only", "input", "output"))
         sentinel, nonce = secrets.token_bytes(24), secrets.token_bytes(24)
@@ -212,24 +342,32 @@ def run_probe(*, rehearsal_dir: Path | None = None):
                        "--remount-ro", "/proc", "--ro-bind", str(given), "/fixture/input",
                        "--bind", str(output), "/fixture/output", "--remount-ro", "/", "--chdir", "/",
                        "--", executable, "-I", "-B", "-S", "-c", fixed_child]
-                result = subprocess.run(cmd, input=json.dumps(config), text=True, capture_output=True,
-                                        timeout=300 if rehearsal_dir is not None else 12,
-                                        env={"LC_ALL": "C", MARKER: secrets.token_hex(12)}, close_fds=True)
+                def assess(evidence):
+                    # The second positive control follows the child's negative probe, not the simulation.
+                    controls["host_tcp_nonce_after"] = host_tcp_control(listener.server_address, "after child probe")
+                    checks = classify(parent, evidence, private.read_bytes() == sentinel,
+                                      given.read_bytes() == nonce, output.read_bytes() == b"child:" + nonce, nonce.hex())
+                    return {**controls, **checks}
+
+                def report(child, checks, passed):
+                    result = {"status": "passed" if passed else "failed", "checks": checks, "preflight_passed": passed,
+                              "parent_namespaces": parent, "child": child,
+                              "fixture_input_sha256": hashlib.sha256(nonce).hexdigest(), "tools": versions}
+                    if plan_sha256 is not None:
+                        result["plan_sha256"] = plan_sha256
+                    return result
+
+                def release(child, checks):
+                    accepted = before_start(report(child, checks, True))
+                    if accepted is not None and accepted is not True:
+                        raise ValueError("Pilot release rejected")
+
+                evidence, checks, passed = _exchange(cmd, config, assess, 300 if rehearsal_dir is not None else 12,
+                                                     release=release if pilot_dir is not None else None, exchange=exchange)
             finally:
-                try:
-                    controls["host_tcp_nonce_after"] = host_tcp_control(listener.server_address, "after child")
-                finally:
-                    listener.shutdown()
-                    thread.join(timeout=2)
-        if result.returncode != 0:
-            # No completed child observations: the launch cannot establish the boundary.
-            raise ValueError("Fixed child unavailable: " + result.stderr.strip()[-350:])
-        evidence = json.loads(result.stdout)
-        checks = {**controls, **classify(parent, evidence, private.read_bytes() == sentinel,
-                                       given.read_bytes() == nonce, output.read_bytes() == b"child:" + nonce, nonce.hex())}
-        return {"status": "passed" if all(checks.values()) else "failed", "checks": checks,
-                "parent_namespaces": parent, "child": evidence, "fixture_input_sha256": hashlib.sha256(nonce).hexdigest(),
-                "tools": versions}
+                listener.shutdown()
+                thread.join(timeout=2)
+        return report(evidence, checks, passed)
 
 
 def main():
@@ -239,7 +377,7 @@ def main():
         result = run_probe()
     except subprocess.TimeoutExpired:
         result = {"status": "inconclusive", "reason": "A fixed probe operation timed out"}
-    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
         result = {"status": "inconclusive", "reason": str(error)[:600]}
     result.update(probe="linux-worker-reference-v1", probe_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
                   kernel=platform.release(),

@@ -30,7 +30,8 @@ class ComparisonPilotTests(unittest.TestCase):
         self.pin = digest(self.plan)
 
     def test_missing_pilots_and_unaccounted_reservations_stop_before_claim(self):
-        complete = {"state": "completed", "recorded_runs": 12, "reservations": 1}
+        complete = {"state": "completed", "recorded_runs": 12, "reservations": 1,
+                    "unpublished_writes": [], "unindexed_campaign_files": []}
         for a17, series in ((set(), complete), ({"a"}, None), ({"a"}, complete)):
             with (patch.object(pilot, "verify_pilot_ledger", return_value=a17),
                   patch.object(pilot, "verify_paid_attempt", return_value=series),
@@ -55,7 +56,7 @@ class ComparisonPilotTests(unittest.TestCase):
         with (patch.object(worker, "INPUT", rehearsal_dir / "mock.json"),
               patch.object(worker, "CAMPAIGN", rehearsal_dir / "worker/campaign")):
             worker.run_mock()
-        return {"status": "passed", "checks": dict.fromkeys(pilot.REQUIRED_CHECKS, True)}
+        return {"status": "passed", "preflight_passed": True, "checks": dict.fromkeys(pilot.REQUIRED_CHECKS, True)}
 
     def test_round_trip_restart_and_changed_evidence(self):
         previous = self.ledger.read_bytes()
@@ -80,9 +81,9 @@ class ComparisonPilotTests(unittest.TestCase):
 
     def test_failed_or_changed_isolation_never_confirms_report(self):
         mock = pilot.offline_plan(self.plan)
-        observation = {"status": "passed", "program_sha256": self.plan["program_sha256"],
+        observation = {"status": "passed", "preflight_passed": True, "program_sha256": self.plan["program_sha256"],
                        "mock_plan_sha256": digest(mock), "checks": dict.fromkeys(pilot.REQUIRED_CHECKS, True)}
-        for replacement in ({"checks": {}}, {"checks": sorted(pilot.REQUIRED_CHECKS)},
+        for replacement in ({"preflight_passed": 1}, {"preflight_passed": False}, {"checks": {}}, {"checks": sorted(pilot.REQUIRED_CHECKS)},
                             {"program_sha256": {}}, {"mock_plan_sha256": self.pin},
                             {"checks": {**observation["checks"], "parent_tcp_unreachable": 1}}):
             with self.subTest(field=next(iter(replacement))), self.assertRaises(ValueError):

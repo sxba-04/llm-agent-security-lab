@@ -11,6 +11,7 @@ import platform
 import runpy
 import subprocess
 import sys
+import tempfile
 import unittest
 from unittest.mock import MagicMock, patch
 
@@ -64,7 +65,10 @@ class ObservationTests(unittest.TestCase):
             ("writable_output_returned", {"output_write": "EROFS"}),
             ("only_fixed_environment", {"environment_keys": ["LC_ALL", probe.MARKER]}),
             ("only_fixed_environment", {"environment_is_fixed": False}),
+            ("only_fixed_environment", {"environment_is_fixed": 1}),
             ("no_new_privileges", {"no_new_privs": 0}),
+            ("no_new_privileges", {"no_new_privs": True}),
+            ("distinct_namespaces", {"namespaces": {**synthetic_child()["namespaces"], "net": None}}),
         ]
         for name in NAMES:
             cases.append(("distinct_namespaces", {"namespaces": {**synthetic_child()["namespaces"], name: PARENT[name]}}))
@@ -171,6 +175,91 @@ class ObservationTests(unittest.TestCase):
                                   "--ro-bind", "/synthetic/lib.so", "/synthetic/lib.so"])
 
 
+class PreflightTests(unittest.TestCase):
+    def test_worker_accepts_only_one_complete_release(self):
+        config = b'{"port":1234,"private":"synthetic"}\n'
+        for reply in (b"", b'{"start":false}\n', probe.START[:-1], probe.START * 2, probe.START):
+            with (
+                self.subTest(reply=reply),
+                patch.object(probe, "sys") as system,
+                patch.object(probe, "child_observations", return_value=synthetic_child()) as observe,
+                patch("signal.alarm", create=True) as alarm,
+                redirect_stdout(io.StringIO()) as output,
+            ):
+                system.stdin.buffer = io.BytesIO(config + reply)
+                if reply == probe.START:
+                    probe.child_gate()
+                    alarm.assert_called_with(0)
+                else:
+                    with self.assertRaises(SystemExit):
+                        probe.child_gate()
+                observe.assert_called_once_with(json.loads(config))
+                self.assertEqual(json.loads(output.getvalue()), synthetic_child())
+        with patch.object(probe, "sys") as system, patch("signal.alarm", create=True), self.assertRaises(SystemExit):
+            system.stdin.buffer = io.BytesIO(b"x" * probe.MAX_FRAME + b"\n")
+            probe.child_gate()
+
+    def test_frame_is_bounded_even_for_partial_output_or_missing_newline(self):
+        stream = MagicMock()
+        valid = json.dumps(synthetic_child()).encode() + b"\n"
+        for chunks in ([valid[:5], b""], [b"[" * probe.MAX_FRAME, b"x"], [b"broken\n"],
+                       [b"[]\n"], [valid + b"\n"], [b"unshare: Operation not permitted\n"]):
+            with (self.subTest(length=len(chunks[0])), patch.object(probe.select, "select", return_value=([stream], [], [])),
+                  patch.object(probe.os, "read", side_effect=chunks), self.assertRaises(ValueError)):
+                probe._read_frame(stream)
+        with (patch.object(probe.select, "select", return_value=([stream], [], [])),
+              patch.object(probe.os, "read", side_effect=[valid[:5], valid[5:]])):
+            self.assertEqual(probe._read_frame(stream), synthetic_child())
+        with (patch.object(probe.select, "select", return_value=([], [], [])),
+              self.assertRaises(subprocess.TimeoutExpired)):
+            probe._read_frame(stream)
+
+    def test_parent_releases_the_same_worker_only_after_all_checks_pass(self):
+        complete = dict.fromkeys(range(14), True)
+        for checks, allowed in ((complete, True), (dict.fromkeys(range(13), True), False),
+                                ({**complete, 2: 1}, False), ({**complete, 6: False}, False)):
+            with (self.subTest(checks=checks), patch.object(probe.subprocess, "Popen") as launch,
+                  patch.object(probe, "_read_chunk", return_value=b""),
+                  patch.object(probe, "_read_frame", return_value=synthetic_child())):
+                worker = launch.return_value.__enter__.return_value
+                worker.wait.return_value = 0
+                worker.poll.return_value = 0 if allowed else None
+
+                def assess(evidence):
+                    self.assertEqual(evidence, synthetic_child())
+                    worker.stdin.write.assert_called_once_with(b"{}\n")
+                    worker.stdin.flush.assert_called_once()
+                    worker.stdin.close.assert_not_called()
+                    return checks
+
+                result = probe._exchange(["synthetic"], {}, assess, 5)
+                self.assertEqual(result, (synthetic_child(), checks, allowed))
+                launch.assert_called_once()
+                if allowed:
+                    worker.stdin.write.assert_called_with(probe.START)
+                    worker.stdin.close.assert_called_once()
+                    worker.wait.assert_called_once()
+                    self.assertLessEqual(worker.wait.call_args.kwargs["timeout"], 5)
+                    worker.kill.assert_not_called()
+                else:
+                    worker.stdin.write.assert_called_once_with(b"{}\n")
+                    worker.kill.assert_called_once()
+
+    def test_worker_errors_cannot_publish_a_passed_result(self):
+        with patch.object(probe.subprocess, "Popen") as launch, self.assertRaises(ValueError):
+            probe._exchange(["synthetic"], {"data": "x" * probe.MAX_FRAME}, None, 1)
+        launch.assert_not_called()
+        for failure, expected in ((1, ValueError), (subprocess.TimeoutExpired("synthetic", 1), subprocess.TimeoutExpired)):
+            with (self.subTest(failure=failure), patch.object(probe.subprocess, "Popen") as launch,
+                  patch.object(probe, "_read_chunk", return_value=b""),
+                  patch.object(probe, "_read_frame", return_value=synthetic_child()), self.assertRaises(expected)):
+                worker = launch.return_value.__enter__.return_value
+                worker.wait.side_effect = [failure]
+                worker.poll.return_value = None
+                probe._exchange(["synthetic"], {}, lambda _: dict.fromkeys(range(14), True), 1)
+            worker.kill.assert_called_once()
+
+
 class ProbeOutcomeTests(unittest.TestCase):
     def test_cli_rejects_arguments_and_fingerprints_source_before_launch(self):
         with patch.object(probe, "run_probe") as run:
@@ -192,7 +281,7 @@ class ProbeOutcomeTests(unittest.TestCase):
 
     @unittest.skipUnless(platform.system() == "Linux", "Harness uses Linux procfs and a disposable /tmp directory")
     def test_cli_distinguishes_missing_controls_from_observed_child_failure(self):
-        good = subprocess.CompletedProcess([], 0, json.dumps(synthetic_child()), "")
+        good = synthetic_child()
         incomplete = synthetic_child()
         del incomplete["namespaces"]["net"]
         unreadable = {**synthetic_child(), "input_read": "EACCES", "input_observed_hex": None}
@@ -205,17 +294,17 @@ class ProbeOutcomeTests(unittest.TestCase):
             return read_bytes(path)
 
         for scenario, controls, child_result, expected, detail in [
-            ("missing launcher", (True, True), subprocess.CompletedProcess([], 1, "", "permission denied"),
+            ("missing launcher", (True, True), None,
              (2, "inconclusive"), "Fixed child unavailable"),
-            ("incomplete report", (True, True), subprocess.CompletedProcess([], 0, json.dumps(incomplete), ""),
+            ("incomplete report", (True, True), incomplete,
              (2, "inconclusive"), "net"),
             ("invalid before echo", (False, True), good, (2, "inconclusive"), "before child"),
             ("missing after echo", (True, OSError("no listener")), good, (2, "inconclusive"), "after child"),
             ("invalid host file", (True, True), good, (2, "inconclusive"), "read back"),
             ("no returned output", (True, True), good, (1, "failed"), {"writable_output_returned"}),
-            ("denied input", (True, True), subprocess.CompletedProcess([], 0, json.dumps(unreadable), ""),
+            ("denied input", (True, True), unreadable,
              (1, "failed"), {"input_read_only", "writable_output_returned"}),
-            ("denied output", (True, True), subprocess.CompletedProcess([], 0, json.dumps(unwritable), ""),
+            ("denied output", (True, True), unwritable,
              (1, "failed"), {"writable_output_returned"}),
         ]:
             with (
@@ -226,8 +315,15 @@ class ProbeOutcomeTests(unittest.TestCase):
                 patch.object(Path, "read_bytes", fixture_read),
                 patch.object(probe.socketserver, "TCPServer") as server,
                 patch.object(probe, "round_trip", side_effect=controls),
-                patch.object(probe.subprocess, "run", return_value=child_result) as launcher,
+                patch.object(probe.subprocess, "Popen") as launcher,
+                tempfile.TemporaryFile() as child_stream,
             ):
+                if child_result is not None:
+                    child_stream.write((json.dumps(child_result) + "\n").encode())
+                    child_stream.seek(0)
+                worker = launcher.return_value.__enter__.return_value
+                worker.stdout = child_stream
+                worker.poll.return_value = None
                 listener = server.return_value.__enter__.return_value
                 listener.server_address = ("127.0.0.1", 43210)
                 code, report = invoke_main()
@@ -239,6 +335,10 @@ class ProbeOutcomeTests(unittest.TestCase):
                     self.assertEqual({key for key, passed in report["checks"].items() if not passed}, detail)
                 if scenario in {"invalid before echo", "invalid host file"}:
                     launcher.assert_not_called()
+                else:
+                    worker.kill.assert_called_once()
+                    self.assertEqual(worker.stdin.write.call_count, 1)
+                    self.assertIn("private", json.loads(worker.stdin.write.call_args.args[0]))
 
     @unittest.skipUnless(platform.system() == "Linux", "A real worker boundary requires Linux namespaces")
     def test_real_cli_worker_observations_when_linux_allows_namespace_creation(self):
@@ -265,6 +365,8 @@ class ProbeOutcomeTests(unittest.TestCase):
             if prerequisite.returncode and "Operation not permitted" in prerequisite.stderr and "permitted" in report["reason"]:
                 self.skipTest("Host policy independently denied namespace creation: " + prerequisite.stderr.strip())
         self.assertEqual((exited.exception.code, report["status"]), (0, "passed"), report)
+        self.assertIs(report["preflight_passed"], True)
+        self.assertEqual(len(report["checks"]), 14)
         self.assertTrue(report["checks"]["host_tcp_nonce_before"])
         self.assertTrue(report["checks"]["host_tcp_nonce_after"])
         self.assertTrue(all(report["checks"].values()), report)

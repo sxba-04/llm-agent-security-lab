@@ -27,7 +27,7 @@ PILOT_CONFIG = {
     "max_input_tokens": 32768, "max_completion_tokens": 1024, "max_requests": 1152,
     "timeout_seconds": 45, "run_budget_eur": str(PILOT_CAP_EUR),
     "input_eur_per_million": "0.15", "output_eur_per_million": "0.60",
-    "price_reference": "docs/comparison-readiness.md", "price_checked_on": "2026-11-19",
+    "price_reference": "docs/comparison-readiness.md", "price_checked_on": "2026-12-27",
 }
 _PROFILE = digest({"provider": "openai", **PILOT_CONFIG})
 

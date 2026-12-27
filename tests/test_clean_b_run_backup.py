@@ -108,7 +108,10 @@ class CleanBRunBackupTests(unittest.TestCase):
         ledger = json.loads(self.ledger.path.read_bytes())
         reservations = ledger["reservations"]
         key = next(k for k, entry in reservations.items() if "study_attempt_id" in entry["metadata"])
-        reservations[key]["amount_eur"] = "0.20"
+        # Keep the substituted amount inside its reservation. An overrun is
+        # rejected earlier, before the independent receipt comparison.
+        self.assertNotEqual(reservations[key]["amount_eur"], "0")
+        reservations[key]["amount_eur"] = "0"
         write_json(self.ledger.path, ledger)
         with self.assertRaisesRegex(ValueError, "settlement"):
             local_ledger(self.workspace, None)
