@@ -1,6 +1,6 @@
 # Studienmanifest und Pilotvorprüfung
 
-Aktualisiert am 22. Dezember 2026. `python -m security_lab.study` arbeitet offline. Es
+Aktualisiert am 27. Dezember 2026. `python -m security_lab.study` arbeitet offline. Es
 plant, verknüpft und prüft vorhandene Belege. Kein Befehl dieses Moduls liest
 einen API-Schlüssel, konstruiert ein Modell oder startet einen Versuch. Die
 regulären Kampagnen der Weboberfläche verwenden das Mock-Modell und umfassen
@@ -196,3 +196,30 @@ Vor einer Hauptmessung bleiben folgende Schritte offen:
 Automatisierte Tests dieser Erweiterung verwenden ausschließlich Mock-Daten
 und erfundene Testpreise. Die Umsetzung wurde mit Codex unterstützt; sie erzeugt
 keine menschlichen Urteile oder empirischen LLM-Ergebnisse.
+
+## Isolierte Generalprobe
+
+Mit `analysis.comparison_pilot` lässt sich die komplette Verarbeitung der zwölf Entwicklungsfälle ohne API-Aufruf prüfen. Das Verfahren verwendet die [zwei Textpräzisierungen](../analysis/prepare_dev_revision.py) und ein deaktiviertes Luna-Profil. Der Aufgabenprozess erhält ausschließlich den daraus abgeleiteten Mock-Plan. Alle acht Kombinationen pro Fall bleiben erhalten. Die archivierten Vorversuche werden nur gelesen.
+
+Die Ausführung erfordert Linux mit den Voraussetzungen der [Isolationsprüfung](comparison-readiness.md#praktische-isolationsprüfung-unter-linux), System-Python ab 3.12 und eine [separat wiederhergestellte](workspace-backup.md) Kopie des gestoppten Arbeitsbereichs. Der Elternprozess prüft den Ledger und seine Belege. Ein neuer Ausgabeordner muss neben der Kopie oder in einem anderen Verzeichnis liegen. Der übergeordnete Ordner muss schon bestehen.
+
+Aus einem sauberen Checkout im Repository-Stamm ist zunächst der Plan zu prüfen.
+
+```sh
+uv run --locked --extra web python -m analysis.comparison_pilot plan
+```
+
+Der Prüfwert bindet auch die Python-Version der Planung und den Git-Stand. Für die folgenden Befehle die geprüften Werte aus der jeweiligen Ausgabe sowie eigene absolute Verzeichnispfade einsetzen. Die Variable `REST_EUR` bezeichnet den bereits auf den kleineren Betrag aus Auftragsrest und verfügbarem Guthaben begrenzten Eingabewert. Sie ist eine Angabe des Betreibers. Das Programm hat keinen Zugriff auf das Anbieterkonto.
+
+```sh
+uv run --locked --extra web python -m analysis.comparison_pilot rehearse \
+  --workspace "$KOPIE" --directory "$PROBE" --plan-sha256 "$PLAN" --available-eur "$REST_EUR"
+uv run --locked --extra web python -m analysis.comparison_pilot verify \
+  --directory "$PROBE" --plan-sha256 "$PLAN" --receipt-sha256 "$BELEG"
+```
+
+Der zweite Befehl für die Probe berechnet den Bericht neu und prüft die Belege gegen die getrennt aufbewahrten Prüfsummen. Eine fehlende oder veränderte Laufdatei verhindert den Abschluss. Der Prüfwert schützt bei vertrauenswürdiger Referenz vor unbemerkten Änderungen. Er bestätigt keine Urheberschaft.
+
+Der Elternprozess legt den gewählten Ausgabeordner exklusiv an. Ein zweiter Start mit demselben Pfad bricht auch nach einem Fehler ab. Ein anderer Ordner wäre eine eigene technische Probe. Eine dauerhafte, maschinenübergreifende Sperre für bezahlte Arbeit bietet dieses Verfahren nicht. Bei einer offenen Buchung, fehlenden früheren Belegen, unpassenden Quellständen oder unzureichendem Projekt- bzw. Restbudget bricht die Vorprüfung ab.
+
+Der Kindprozess arbeitet in eigenen Linux-Namespaces mit leerem Ausgabeverzeichnis, schreibgeschütztem Programm und schreibgeschützter Eingabe. Er erhält weder den Ledger noch die Webanwendungssitzung. Er erhebt die Kontrollbeobachtungen vor der Simulation im selben Prozess. Anschließend prüft der Elternprozess die Ergebnisse einschließlich der eigenen Netz- und Dateikontrollen. Die System-Python-Version im Kind kann von der Version des Elternprozesses abweichen. Beide sind in Plan bzw. Kampagnenmanifest verzeichnet. Der Versuch prüft ausdrücklich keine Verbindung zu einem API-Anbieter.

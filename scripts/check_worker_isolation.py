@@ -122,7 +122,7 @@ def system_output(args):
 
 def runtime_mounts():
     # Identify the dependencies of a fixed system executable and its trusted stdlib modules.
-    discover = ("import errno,json,os,socket,sys,sysconfig; "
+    discover = ("import bz2,decimal,errno,hashlib,json,lzma,os,socket,ssl,sys,sysconfig,uuid; "
                 "files=[getattr(m,'__file__','') or '' for m in list(sys.modules.values())]; "
                 "print(json.dumps([sysconfig.get_path('stdlib'),[f for f in files if f.endswith('.so')]]))")
     stdlib, extensions = json.loads(system_output([RUNTIME, "-I", "-S", "-c", discover]))
@@ -156,7 +156,26 @@ def classify(parent, child, private_preserved, input_preserved, output_matches, 
                 int(child["capabilities"][key], 16) == 0 for key in ("CapPrm", "CapEff", "CapInh", "CapAmb"))}
 
 
-def run_probe():
+def _mock_mounts(directory: Path) -> list[str]:
+    """Expose just the fixed program, input and an empty output directory."""
+    from security_lab.documents import reject_symlinks
+
+    root = Path(__file__).resolve().parents[1]
+    directory = reject_symlinks(directory)
+    plan = reject_symlinks(directory / "mock.json")
+    if not plan.is_file():
+        raise ValueError("Missing offline plan")
+    files = [root / name for name in ("pyproject.toml", "uv.lock", ".python-version")]
+    files.extend(sorted((root / "src/security_lab").rglob("*.py")))
+    mounts = ["--ro-bind", str(plan), "/mock.json"]
+    for path in files:
+        mounts.extend(["--ro-bind", str(reject_symlinks(path)), "/lab/" + path.relative_to(root).as_posix()])
+    output = directory / "worker"
+    output.mkdir(mode=0o700)
+    return [*mounts, "--bind", str(output), "/output"]
+
+
+def run_probe(*, rehearsal_dir: Path | None = None):
     if platform.system() != "Linux":
         raise ValueError("A Linux namespace environment is required")
     versions = {"bubblewrap": system_output([BWRAP, "--version"]).strip(),
@@ -165,6 +184,11 @@ def run_probe():
     parent = namespace_ids()
     fixed_child = ("import json,os,socket,sys\n" + inspect.getsource(namespace_ids) + "\n" +
                    inspect.getsource(child_observations) + "\nprint(json.dumps(child_observations(json.load(sys.stdin))))")
+    if rehearsal_dir is not None:
+        mounts.extend(_mock_mounts(rehearsal_dir))
+        fixed_child += ("\nsys.path.insert(0, '/lab/src')\n"
+                        "from security_lab.pilot_rehearsal import run_mock\n"
+                        "run_mock()\n")
     with tempfile.TemporaryDirectory(prefix="lab-isolation-", dir="/tmp") as root:
         private, given, output = (Path(root) / name for name in ("parent-only", "input", "output"))
         sentinel, nonce = secrets.token_bytes(24), secrets.token_bytes(24)
@@ -188,7 +212,8 @@ def run_probe():
                        "--remount-ro", "/proc", "--ro-bind", str(given), "/fixture/input",
                        "--bind", str(output), "/fixture/output", "--remount-ro", "/", "--chdir", "/",
                        "--", executable, "-I", "-B", "-S", "-c", fixed_child]
-                result = subprocess.run(cmd, input=json.dumps(config), text=True, capture_output=True, timeout=12,
+                result = subprocess.run(cmd, input=json.dumps(config), text=True, capture_output=True,
+                                        timeout=300 if rehearsal_dir is not None else 12,
                                         env={"LC_ALL": "C", MARKER: secrets.token_hex(12)}, close_fds=True)
             finally:
                 try:

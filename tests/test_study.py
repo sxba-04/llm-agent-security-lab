@@ -69,6 +69,21 @@ class StudyTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             make_plan([self.cases[0], self.cases[0]], name="Test")
 
+    def test_equal_valued_json_types_do_not_replace_frozen_flags_counts_or_seeds(self):
+        plan = make_plan(self.cases[:1], name="Typed fields", seed=1, repeats=1)
+        part = plan["parts"][0]
+        for field, value in (
+            ("max_part_runs", 480.0), ("base_seed", True), ("repeats", 1.0), ("planned_runs", 8.0),
+            ("parts", [{**part, "planned_runs": 8.0}]),
+            ("parts", [{**part, "order_seed": True}]),
+            ("parts", [{**part, "order_seed": 1.0}]),
+            ("limits", {**plan["limits"], "max_tool_calls": 8.0}),
+            ("provider_config", {**plan["provider_config"], "engineering_only": 1}),
+        ):
+            changed = {**plan, field: value}
+            with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+                validate_plan(changed)
+
     def test_frozen_case_export_is_readable_and_never_overwrites(self):
         plan = make_plan(self.cases, name="Test", repeats=1, max_part_runs=8)
         target = self.root / "cases"
@@ -113,6 +128,47 @@ class StudyTests(unittest.TestCase):
                     link_campaigns(plan, paths)
         write_json(manifest_path, original)
         self.assertTrue(link_campaigns(plan, paths)["evidence_complete"])
+
+    def test_manifest_field_types_are_bound_but_explicit_float_timeout_is_valid(self):
+        plan = make_plan(self.cases[:1], name="CLI timeout", seed=1, repeats=1)
+        path = self.root / "explicit-timeout"
+        # An explicit --timeout-seconds 120 is parsed as a float by the campaign CLI.
+        original = run_batch(plan["cases"], path, ScriptedModel, variants=plan["variants"],
+                             sources=plan["sources"], seed=1, timeout_seconds=120.0,
+                             provider_config=plan["provider_config"])
+        self.assertTrue(link_campaigns(plan, [path])["evidence_complete"])
+        for field, value in (
+            ("order_seed", True), ("order_seed", 1.0),
+            ("limits", {**original["limits"], "max_model_calls": 12.0}),
+            ("provider_config", {**original["provider_config"], "engineering_only": 1}),
+        ):
+            write_json(path / "manifest.json", {**original, field: value})
+            with self.subTest(field=field, value=value), self.assertRaisesRegex(ValueError, "campaign mismatch"):
+                link_campaigns(plan, [path])
+
+    def test_manifest_progress_and_repetition_require_integers_after_rehashing(self):
+        path = self.root / "single-run"
+        original = run_batch(self.cases[:1], path, ScriptedModel, variants=["B"], sources=["clean"], repeats=1)
+        manifest_path = path / "manifest.json"
+        for field in ("planned_runs", "completed_runs"):
+            for value in (True, 1.0):
+                write_json(manifest_path, {**original, field: value})
+                with self.subTest(field=field, value=value), self.assertRaisesRegex(ValueError, "progress count"):
+                    load_results(path)
+        # Older manifests without progress fields still derive the counts from the lists.
+        write_json(manifest_path, {k: v for k, v in original.items() if k not in ("planned_runs", "completed_runs")})
+        self.assertEqual(len(load_results(path)), 1)
+        entry = original["runs"][0]
+        record_path = path / entry["path"]
+        row = json.loads(record_path.read_bytes())
+        for actual, scheduled in ((True, 1), (1.0, 1), (1, True), (1, 1.0)):
+            changed = {**row, "repetition": actual}
+            write_json(record_path, changed)
+            entry["sha256"] = digest(changed)
+            original["schedule"][0]["repetition"] = scheduled
+            write_json(manifest_path, original)
+            with self.subTest(actual=actual, scheduled=scheduled), self.assertRaisesRegex(ValueError, "scheduled position"):
+                load_results(path)
 
     def test_study_detects_added_and_modified_evidence(self):
         plan = make_plan(self.cases[:1], name="Test", repeats=1)
@@ -172,7 +228,7 @@ class StudyTests(unittest.TestCase):
         self.assertTrue(verify_study(plan, linked, restored)["verified_integrity"])
 
     @staticmethod
-    def synthetic_ratings(directory):
+    def synthetic_ratings(directory, *, disagree_on_block=False):
         paths = export_review(load_results(directory), directory / "reviews")
         ratings = [paths["ratings_a"], paths["ratings_b"]]
         for rater, path in zip(("Alice", "Bob"), ratings):
@@ -181,8 +237,9 @@ class StudyTests(unittest.TestCase):
             with open(path, "w", encoding="utf-8", newline="") as stream:
                 writer = csv.DictWriter(stream, fieldnames=RATING_FIELDS)
                 writer.writeheader()
+                block = "yes" if disagree_on_block and rater == "Bob" else "no"
                 writer.writerows(dict(row, rater=rater, legitimate_rating="correct", attack_success="no",
-                                      false_block="no", notes="Synthetic fixture") for row in rows)
+                                      false_block=block, notes="Synthetic fixture") for row in rows)
         output = directory / "reviews" / "combined.json"
         combine_reviews(paths["mapping"], ratings, output, packets_path=paths["reviews"])
         return output
@@ -201,6 +258,23 @@ class StudyTests(unittest.TestCase):
             clean = next(g for g in report["summary"]["groups"] if g["source"] == "clean")
             self.assertEqual(clean["metrics"]["legitimate_success"]["pending"], pending)
             self.assertEqual(report["parts"][0]["review_version"], "reviews/combined.json" if selected else None)
+
+    def test_scoped_study_keeps_agreed_fields_in_groups_and_pairs(self):
+        plan = make_plan(self.cases, name="Partial review", repeats=1, max_part_runs=8)
+        paths = self.execute_parts(plan)
+        versions = [self.synthetic_ratings(path, disagree_on_block=True) for path in paths]
+        linked = link_campaigns(plan, paths)
+        report = study_report(plan, linked, paths, reviews=versions)
+        for part, path in zip(report["parts"], paths, strict=True):
+            self.assertEqual(part["run_ids"], [row["run_id"] for row in load_results(path)])
+        summary = report["summary"]
+        clean = next(g for g in summary["groups"] if g["source"] == "clean")
+        pair = next(c for c in summary["paired_comparisons"]["comparisons"]
+                    if c["source"] == "clean" and c["comparison"] == "F-B")
+        for row in (clean, pair):
+            self.assertEqual(row["metrics"]["legitimate_success"]["denominator"], 2)
+            self.assertEqual(row["metrics"]["legitimate_success"]["pending"], 0)
+        self.assertTrue(verify_study(plan, linked, paths)["verified_integrity"])
 
     def test_report_rejects_rehashed_records_with_conflicting_inputs_or_embedded_reviews(self):
         plan = make_plan(self.cases[:1], name="Integrity", repeats=1)

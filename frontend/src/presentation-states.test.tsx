@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
-import { ComparePage } from './Compare';
+import { renderComparison } from '../test/comparison';
 import { DocumentsPage } from './Documents';
 import type { Campaign } from './types';
 
@@ -23,10 +23,10 @@ it('distinguishes pending paired evidence from zero and preserves signed differe
   }));
   vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(JSON.stringify(
     url.endsWith('/summary')
-      ? { n_runs: 4, groups: [], paired_comparisons: { comparisons, case_profiles: [] } }
+      ? { comparison_sha256: 'a'.repeat(64), n_runs: 4, groups: [], paired_comparisons: { comparisons, case_profiles: [] } }
       : { review_sets: [] },
   ), { headers: { 'Content-Type': 'application/json' } })));
-  const { container } = render(<ComparePage campaigns={[campaign]} selected={campaign.campaign_id} />);
+  const { container } = renderComparison([campaign]);
   await screen.findByText('Keine auswertbaren Paare');
   const cards = container.querySelectorAll('.pair-card');
   const values = Array.from(cards, card => card.querySelector('.pair-difference')?.firstChild?.textContent);
@@ -41,7 +41,7 @@ it('keeps an all-damaged campaign list outside comparison data requests', async 
     headers: { 'Content-Type': 'application/json' },
   }));
   vi.stubGlobal('fetch', fetch);
-  render(<ComparePage campaigns={[{ ...campaign, valid_evidence: false }]} selected={campaign.campaign_id} />);
+  renderComparison([{ ...campaign, valid_evidence: false }]);
   expect(screen.getByText('Keine prüfbaren Versuche zum Vergleich')).toBeInTheDocument();
   expect(screen.queryByLabelText('Messgröße')).not.toBeInTheDocument();
   expect(fetch.mock.calls.every(([url]) => !String(url).includes('/summary'))).toBe(true);

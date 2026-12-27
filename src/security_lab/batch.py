@@ -406,8 +406,10 @@ def _validated_manifest_runs(manifest: dict) -> tuple[list[dict], list[dict], st
         raise ValueError("Invalid campaign state")
     if state == "completed" and len(entries) != len(order):
         raise ValueError("Completed campaign has missing runs")
-    if manifest.get("planned_runs", len(order)) != len(order) or manifest.get("completed_runs", len(entries)) != len(entries):
-        raise ValueError("Manifest progress count mismatch")
+    for field, count in (("planned_runs", len(order)), ("completed_runs", len(entries))):
+        recorded = manifest.get(field, count)
+        if type(recorded) is not int or recorded != count:
+            raise ValueError("Manifest progress count mismatch")
     return order, entries, state
 
 
@@ -422,7 +424,8 @@ def _load_run_record(directory: Path, item: dict, scheduled: dict, seen: set[str
     seen.add(run_id)
     if item["path"] != f"records/{run_id}.json":
         raise ValueError("Run path does not match run ID")
-    if any(value.get(key) != scheduled.get(key) for key in ("case_id", "repetition", "variant", "source")):
+    if (type(value.get("repetition")) is not int or type(scheduled.get("repetition")) is not int
+            or any(value.get(key) != scheduled.get(key) for key in ("case_id", "repetition", "variant", "source"))):
         raise ValueError("Run does not match scheduled position")
     if item.get("status") != value.get("status"):
         raise ValueError("Run status does not match manifest")

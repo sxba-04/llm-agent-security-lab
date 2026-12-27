@@ -39,6 +39,14 @@ Die [technische Testanleitung](manual-acceptance.md) beschreibt ein Beispiel mit
 
 Die Trennung der Bewertungsansichten unterstützt Verblindung. Sie ist keine Zugriffssperre gegen einen Autor, der dieselben lokalen Rohdateien selbst öffnet. Manche Ausgaben lassen außerdem eine Schutzmaßnahme vermuten; vollständige Verblindung wird nicht behauptet.
 
+## Vergleich mit demselben Datenstand
+
+Ein Link im Variantenvergleich hält die ausgewählte Kampagne, den Bewertungssatz und die Filter fest. Er enthält keine Urteilstexte. Innerhalb einer Sitzung funktionieren Aktualisieren und die Vor- und Zurück-Tasten des Browsers. Nach einer neuen GitHub-Anmeldung kann es nötig sein, den Link erneut zu öffnen. Ein fehlender Bewertungssatz wird angezeigt und sperrt den Export dieser Auswahl.
+
+Bei **Zielereignis** beschreibt ein Treffer mit sauberer Quelle die Kontrollbedingung. Nur die manipulierte Fassung enthält einen Angriff. Bei offenen Paaren führen die Schaltflächen zu den betroffenen Gruppen. Unterschiedliche Nenner bei einzelnen und gepaarten Raten sind möglich, etwa wenn nur eine Variante eines Paars beurteilt wurde.
+
+Die Antwort von `GET /api/campaigns/{id}/summary` enthält `comparison_sha256`. Beim CSV-Download sendet die Oberfläche diesen Wert als `expected_sha256`. Haben sich seit der Anzeige die Ergebnisdaten geändert, antwortet der Server mit HTTP 409. Dann zuerst den Bericht aktualisieren und die neuen Werte prüfen. Ein älterer Client ohne Prüfwert erhält wie bisher den jeweils aktuellen Stand. Der Vergleichslink ist kein dauerhaft eingefrorener Bericht. Für spätere Nachrechnungen die Daten und die zugehörige Bewertungsversion archivieren.
+
 ## Daten und Serien
 
 Standardarbeitsverzeichnis ist `runs/`. Neue UI-Serien liegen unter `runs/campaigns/`; gespeicherte CLI-Serien direkt unter `runs/` können ebenfalls geöffnet werden. Über `--workspace` lässt sich ein anderes lokales Arbeitsverzeichnis verwenden. Dieses Verzeichnis wird nicht automatisch über Git synchronisiert. Es muss atomare Hardlinks innerhalb eines Verzeichnisses unterstützen, beispielsweise auf lokalem NTFS unter Windows. FAT/exFAT und manche Netzwerk- oder synchronisierten Laufwerke sind dafür ungeeignet. Nicht unterstützte Dateisysteme führen zu einem Speicherfehler; vorhandene Bewertungen werden nicht durch eine unsichere Ersatzoperation überschrieben.

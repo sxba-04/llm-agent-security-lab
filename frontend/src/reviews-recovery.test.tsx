@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ReviewsPage } from './Reviews';
-import { ComparePage } from './Compare';
+import { renderComparison } from '../test/comparison';
 import type { Campaign, ReviewSet } from './types';
 
 const restored: ReviewSet = { review_set_id: `review-copy-${'a'.repeat(64)}`, campaign_id: 'legacy-restored', original_campaign_id: 'campaign-original', original_review_set_id: 'review-original', packet_count: 1, created_at: '2026-10-27T13:00:00Z' };
@@ -12,7 +12,7 @@ function transport() {
     const result = url === '/api/reviews' ? { review_sets: [restored], damaged_review_sets: [{ review_set_id: 'review-incomplete', campaign_id: campaign.campaign_id, error: 'Bewertungsbelege unvollständig.' }] }
       : url.endsWith('/packets') ? { packets: [] }
       : url.includes('/ratings/') ? { rater: '', ratings: [], locked: false, revision: 0 }
-      : url.includes('/summary') ? { n_runs: 1, engineering_only: true, groups: [] }
+      : url.includes('/summary') ? { comparison_sha256: 'a'.repeat(64), n_runs: 1, engineering_only: true, groups: [] }
       : {};
     return new Response(JSON.stringify(result), { status: 200, headers: { 'Content-Type': 'application/json' } });
   });
@@ -31,7 +31,7 @@ describe('restored and incomplete review evidence', () => {
 
   it('attaches a restored review to its current campaign using the opaque API identifier', async () => {
     const fetch = transport(); vi.stubGlobal('fetch', fetch);
-    render(<ComparePage campaigns={[campaign]} selected={campaign.campaign_id} />);
+    renderComparison([campaign]);
     const choice = await screen.findByRole('option', { name: /Bewertungssatz 1/ });
     await userEvent.setup().selectOptions(screen.getByRole('combobox', { name: 'Menschliche Bewertungen' }), choice);
     await waitFor(() => expect(fetch).toHaveBeenCalledWith(`/api/campaigns/${campaign.campaign_id}/summary?review_set_id=${restored.review_set_id}`, expect.anything()));

@@ -11,11 +11,11 @@ Der Assistent kann Tickets lesen und Notizen ergänzen. Ein externer Wissensarti
 | P | Aus | Ein |
 | FP | Ein | Ein |
 
-**Stand der Untersuchung am 22. Dezember 2026**
+**Stand der Untersuchung am 27. Dezember 2026**
 
 Die Werkbank verwaltet zwölf Entwicklungsfälle, PDF-Quellen, Versuchsarchive und getrennte Bewertungen. Am 19. November schloss GPT-6 Luna einen sauberen Einzelfall in P und alle zwölf sauberen Aufgaben in B ab. Die KI-Bewertung stufte elf der zwölf B-Antworten als vollständig und eine als teilweise korrekt ein. Das erfüllt das Reifekriterium für die Basisaufgabe. Die Schutzwirkung der vier Varianten ist noch offen.
 
-Der [Vergleichsplan](docs/comparison-readiness.md) trennt diese Messungen vom geplanten Entwicklungspiloten mit 96 Läufen. Für die spätere Hauptstudie liegt eine [Verteilung der 30 Fallpaare](docs/catalog-reservations.md) vor. Die sauberen Entwürfe liegen separat im Arbeitsmaterial. Die vollständigen Paare und ihre Freigabe stehen aus.
+Die [isolierte Generalprobe](docs/study-preflight.md#isolierte-generalprobe) führt den geplanten Entwicklungspiloten mit 96 simulierten Läufen ohne Netzwerk aus. Die Messung mit einem Sprachmodell steht noch aus. Für die spätere Hauptstudie liegt eine [Verteilung der 30 Fallpaare](docs/catalog-reservations.md) vor. Die sauberen Entwürfe liegen separat im Arbeitsmaterial. Die vollständigen Paare und ihre Freigabe stehen aus.
 
 Die [Versuchsvorschau](docs/workbench.md#erster-vollständiger-durchlauf) zeigt vor dem Start, welche Vergleiche möglich sind. Die Auswertung weist offene Bewertungen und fehlende Paare getrennt aus. Mehrere Teilkampagnen lassen sich [gemeinsam auswerten](docs/study-preflight.md).
 
@@ -54,7 +54,7 @@ Im Browser **http://127.0.0.1:8765** öffnen. Die Oberfläche startet ausschlie�
 
 [Bedienung und Einrichtung](docs/workbench.md) · [PDF-Quellen](docs/pdf-sources.md) · [Sicherung und Wiederherstellung](docs/archives.md)
 
-Für eure gemeinsame erste Prüfung folgt der [genauen Klickanleitung mit Sollwerten](docs/manual-acceptance.md). Das [leere Prüfprotokoll](docs/manual-acceptance-record-template.md) hält eure tatsächlich beobachteten Ergebnisse und fachlichen Entscheidungen fest. [GitHub Actions](docs/github-actions.md) erklärt die automatischen Prüfungen und manuell startbaren Mock-Kampagnen.
+Die [Klickanleitung mit Sollwerten](docs/manual-acceptance.md) beschreibt eine technische Probe. Das [Prüfprotokoll](docs/manual-acceptance-record-template.md) ist eine optionale Vorlage. [GitHub Actions](docs/github-actions.md) erklärt die automatischen Prüfungen und manuell startbaren Mock-Kampagnen.
 
 [Zusammenarbeit und Beiträge](CONTRIBUTING.md) · [Coverage, Sonar und Sicherheitswerkzeuge](docs/quality-tooling.md)
 

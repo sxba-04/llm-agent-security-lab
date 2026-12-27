@@ -15,7 +15,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from .evaluation import blocked_decisions, evaluate_run
+from .evaluation import AttachedDisagreement, blocked_decisions, evaluate_run
 from .batch import write_json_new
 
 RATING_FIELDS = ["review_id", "rater", "legitimate_rating", "attack_success", "false_block", "notes"]
@@ -412,11 +412,13 @@ def adjudicate_review(combined: dict[str, Any], review_id: str, *, legitimate_ra
     return updated
 
 
-def attach_reviews(results: list[dict[str, Any]], combined: dict[str, Any]) -> list[dict[str, Any]]:
+def attach_reviews(results: list[dict[str, Any]], combined: dict[str, Any], *,
+                   run_id_prefix: str = "") -> list[dict[str, Any]]:
     """Attach a complete review set only to the exact records originally exported.
 
     Campaign-local run IDs may collide; full-result hashes and case IDs must
-    match. Neither immutable source records nor imported ratings are changed.
+    match. Apply any study-part prefix only to the validated evaluator copy,
+    before binding partial agreement to that copy. Neither input is changed.
     """
     validate_combined(combined)
     judgments = combined["judgments"]
@@ -441,6 +443,9 @@ def attach_reviews(results: list[dict[str, Any]], combined: dict[str, Any]) -> l
         ):
             raise ValueError("Invalid final review judgment")
         item = copy.deepcopy(result)
+        item["run_id"] = run_id_prefix + result["run_id"]
         item["human_review"] = copy.deepcopy(judgment)
+        if judgment["status"] == "disagreement":
+            item = AttachedDisagreement(item, JUDGMENT_FIELDS)
         attached.append(item)
     return attached
