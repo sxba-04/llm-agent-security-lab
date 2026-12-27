@@ -200,7 +200,7 @@ class PilotAudit:
         try:
             entries = _snapshot_entries(snapshot, self._limit)
             current = {key: digest(value) for key, value in entries.items()}
-            if (not self._history.items() <= current.items()
+            if (self._history.items() - current.items()
                     or len(current) - len(self._history) != record["model_calls"]):
                 raise ValueError("Changed pilot history or unrelated bookings")
             if record["run_id"] != f"run-{self._position + 1:05d}":

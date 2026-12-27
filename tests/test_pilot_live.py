@@ -44,8 +44,12 @@ class LiveControlTests(unittest.TestCase):
               patch.object(live, "_plan", return_value=(plan, {}))):
             with self.assertRaises(ValueError):
                 live.execute(Path("."), self.pin, self.pin)
-            folder.mkdir()
+            # Even an internally consistent plan on a fresh checkout cannot
+            # replace the single externally pinned study identity.
             with self.assertRaises(ValueError):
+                live.execute(Path("."), self.pin, batch.digest(plan))
+            folder.mkdir()
+            with patch.object(live, "DEV_PLAN_SHA256", batch.digest(plan)), self.assertRaises(ValueError):
                 live.execute(Path("."), self.pin, batch.digest(plan))
             load.assert_not_called()
 

@@ -145,9 +145,10 @@ class SenderTests(unittest.TestCase):
 
     def test_bad_lookup_or_changed_credential_cannot_send(self):
         for index, result in enumerate(({}, {"object": "model", "id": "different"}, {"id": "gpt-6-luna"})):
-            with (patch.object(sender.PilotSender, "_exchange", return_value=result) as exchange,
+            probe_sender = sender.PilotSender(self.directory / str(index))
+            with (patch.object(probe_sender, "_exchange", return_value=result) as exchange,
                   self.assertRaises(ModelError)):
-                sender.PilotSender(self.directory / str(index)).probe(TOKEN)
+                probe_sender.probe(TOKEN)
             exchange.assert_called_once()
         with patch.object(self.sender, "_exchange", return_value={"object": "model", "id": "gpt-6-luna"}) as exchange:
             self.sender.probe(TOKEN)

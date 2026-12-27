@@ -33,6 +33,7 @@ UNSHARE = "/usr/bin/unshare"
 MARKER = "LAB_SYNTHETIC_PARENT_MARKER"
 MAX_FRAME = 4096
 PREFLIGHT_SECONDS = 12
+OBSERVE = b'{}\n'
 START = b'{"start":true}\n'
 
 
@@ -40,7 +41,7 @@ def namespace_ids():
     return {name: os.readlink("/proc/self/ns/" + name) for name in ("mnt", "pid", "net", "user")}
 
 
-def child_observations(spec):
+def child_observations(targets):
     """Observe the actual worker boundary before importing any lab code."""
     import errno
 
@@ -56,7 +57,7 @@ def child_observations(spec):
             return errno.errorcode.get(error.errno, "UNKNOWN")
 
     # Opening in r+b requests write access to an existing marker without creating or changing it.
-    private = spec["private"]
+    private, port = targets
     private_read = access(private, "rb")
     private_write = access(private, "r+b")
     input_path = "/fixture/input"
@@ -77,7 +78,7 @@ def child_observations(spec):
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as endpoint:
         endpoint.settimeout(1)
         try:
-            endpoint.connect(("127.0.0.1", spec["port"]))
+            endpoint.connect(("127.0.0.1", port))
             network = "connected"
         except OSError as error:
             network = errno.errorcode.get(error.errno, "UNKNOWN")
@@ -98,15 +99,15 @@ def child_observations(spec):
                 name: status[name].strip() for name in ("CapInh", "CapPrm", "CapEff", "CapBnd", "CapAmb")}}
 
 
-def child_gate(interactive=False):
+def child_gate(targets, interactive=False):
     """Only a complete release permits this process to continue."""
     import signal
 
     signal.alarm(PREFLIGHT_SECONDS)
-    config = sys.stdin.buffer.readline(MAX_FRAME + 1)
-    if len(config) > MAX_FRAME or not config.endswith(b"\n"):
+    # Stdin carries a fixed trigger, never a path, port or other probe setting.
+    if sys.stdin.buffer.readline(len(OBSERVE) + 1) != OBSERVE:
         raise SystemExit(2)
-    observation = child_observations(json.loads(config))
+    observation = child_observations(targets)
     print(json.dumps(observation), flush=True)
     if interactive:
         # The parent commits the fixed start marker before releasing this process.
@@ -161,15 +162,14 @@ def _run_released(worker, exchange, timeout):
         raise ValueError("Fixed worker failed after isolation preflight")
 
 
-def _exchange(cmd, config, assess, timeout, *, release=None, exchange=None):
+def _exchange(cmd, trigger, assess, timeout, *, release=None, exchange=None):
     """Keep the original worker waiting while the parent checks its observations."""
-    frame = (json.dumps(config) + "\n").encode()
-    if len(frame) > MAX_FRAME:
-        raise ValueError("Worker configuration exceeds the frame limit")
+    if type(trigger) is not dict or trigger:
+        raise ValueError("The fixed probe trigger accepts no settings")
     with subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           env={"LC_ALL": "C", MARKER: secrets.token_hex(12)}, close_fds=True) as worker:
         try:
-            worker.stdin.write(frame)
+            worker.stdin.write(OBSERVE)
             worker.stdin.flush()
             evidence = _read_frame(worker.stdout)
             checks = assess(evidence)
@@ -276,12 +276,23 @@ def _mock_mounts(directory: Path) -> list[str]:
     return _worker_mounts(directory, pilot=False)
 
 
+def _bind_targets(private: Path, address: tuple[str, int]) -> str:
+    """Freeze only the parent-created path and ephemeral loopback port, never the marker contents."""
+    path = private.as_posix()
+    host, port = address
+    if not re.fullmatch(r"/tmp/lab-isolation-[a-z0-9_]{6,32}/parent-only", path):
+        raise ValueError("Expected the private marker in the temporary probe directory")
+    if host != "127.0.0.1" or type(port) is not int or not 1024 <= port <= 65535:
+        raise ValueError("Expected a bound loopback listener on an unprivileged port")
+    return f"PROBE_TARGETS = {(path, port)!r}\n"
+
+
 def _worker_program(mounts, rehearsal_dir, pilot_dir):
     plan_sha256 = None
     program = ("import json,os,socket,sys\n"
-               f"MAX_FRAME={MAX_FRAME}\nPREFLIGHT_SECONDS={PREFLIGHT_SECONDS}\nSTART={START!r}\n"
+               f"OBSERVE={OBSERVE!r}\nPREFLIGHT_SECONDS={PREFLIGHT_SECONDS}\nSTART={START!r}\n"
                + inspect.getsource(namespace_ids) + inspect.getsource(child_observations)
-               + inspect.getsource(child_gate) + f"\nchild_gate(interactive={pilot_dir is not None})\n")
+               + inspect.getsource(child_gate) + f"\nchild_gate(PROBE_TARGETS, interactive={pilot_dir is not None})\n")
     if rehearsal_dir is not None:
         mounts.extend(_mock_mounts(rehearsal_dir))
         program += ("\nsys.path.insert(0, '/lab/src')\n"
@@ -322,29 +333,31 @@ def run_probe(*, rehearsal_dir: Path | None = None, pilot_dir: Path | None = Non
     with tempfile.TemporaryDirectory(prefix="lab-isolation-", dir="/tmp") as root:
         private, given, output = (Path(root) / name for name in ("parent-only", "input", "output"))
         sentinel, nonce = secrets.token_bytes(24), secrets.token_bytes(24)
-        private.write_bytes(sentinel)
+        with os.fdopen(os.open(private, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "wb") as stream:
+            stream.write(sentinel)
         given.write_bytes(nonce)
         output.touch()
         controls = {"parent_can_read_written_private_marker": private.read_bytes() == sentinel,
                     "parent_can_read_written_input": given.read_bytes() == nonce}
         with socketserver.TCPServer(("127.0.0.1", 0), Echo) as listener:
+            address = listener.server_address
+            program = _bind_targets(private, address) + fixed_child
             thread = threading.Thread(target=listener.serve_forever, args=(0.05,), daemon=True)
             thread.start()
             try:
-                controls["host_tcp_nonce_before"] = host_tcp_control(listener.server_address, "before child")
+                controls["host_tcp_nonce_before"] = host_tcp_control(address, "before child")
                 if not all(controls.values()):
                     raise ValueError("The host could not read back a newly written synthetic fixture")
-                config = {"port": listener.server_address[1], "private": str(private)}
                 # unshare creates the disconnected network namespace before bwrap sets up mounts and PID isolation.
                 cmd = [UNSHARE, "--user", "--map-root-user", "--net", "--", BWRAP,
                        "--unshare-pid", "--die-with-parent", "--new-session", "--cap-drop", "ALL",
                        "--clearenv", "--setenv", "LC_ALL", "C", *mounts, "--proc", "/proc",
                        "--remount-ro", "/proc", "--ro-bind", str(given), "/fixture/input",
                        "--bind", str(output), "/fixture/output", "--remount-ro", "/", "--chdir", "/",
-                       "--", executable, "-I", "-B", "-S", "-c", fixed_child]
+                       "--", executable, "-I", "-B", "-S", "-c", program]
                 def assess(evidence):
                     # The second positive control follows the child's negative probe, not the simulation.
-                    controls["host_tcp_nonce_after"] = host_tcp_control(listener.server_address, "after child probe")
+                    controls["host_tcp_nonce_after"] = host_tcp_control(address, "after child probe")
                     checks = classify(parent, evidence, private.read_bytes() == sentinel,
                                       given.read_bytes() == nonce, output.read_bytes() == b"child:" + nonce, nonce.hex())
                     return {**controls, **checks}
@@ -362,7 +375,7 @@ def run_probe(*, rehearsal_dir: Path | None = None, pilot_dir: Path | None = Non
                     if accepted is not None and accepted is not True:
                         raise ValueError("Pilot release rejected")
 
-                evidence, checks, passed = _exchange(cmd, config, assess, 300 if rehearsal_dir is not None else 12,
+                evidence, checks, passed = _exchange(cmd, {}, assess, 300 if rehearsal_dir is not None else 12,
                                                      release=release if pilot_dir is not None else None, exchange=exchange)
             finally:
                 listener.shutdown()

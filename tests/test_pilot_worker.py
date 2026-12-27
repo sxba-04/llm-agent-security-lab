@@ -34,9 +34,10 @@ class PilotProtocolTests(unittest.TestCase):
             worker._wait(None, 0)
         data = worker._frame(REQUEST, worker.REQUEST_BYTES)
         for parts in ([data[:12], b""], [b"y" * (worker.REQUEST_BYTES + 1)]):
+            stream, deadline = Mock(), time.monotonic() + 1
             with (patch.object(worker, "_wait"), patch.object(worker.os, "read", side_effect=parts),
                   self.assertRaises(ValueError)):
-                worker._receive(Mock(), time.monotonic() + 1)
+                worker._receive(stream, deadline)
         with (patch.object(worker, "_wait"), patch.object(worker.os, "read", side_effect=[data[:9], data[9:]])):
             self.assertEqual(worker._receive(Mock(), time.monotonic() + 1), REQUEST)
         sent = bytearray()
@@ -73,13 +74,14 @@ class PilotProtocolTests(unittest.TestCase):
     def test_bad_request_or_position_never_invokes_callback(self):
         for message in (RECORD, {**REQUEST, "extra": 0}, {**REQUEST, "tools": []}, {**REQUEST, "messages": []},
                         {**REQUEST, "messages": [{"role": "system", "content": "other"}]}):
-            exchange = Mock()
+            child, exchange = Mock(), Mock()
             with (self.subTest(kind=message["kind"]), patch.object(worker, "_receive", return_value=message),
                   self.assertRaises(ValueError)):
-                worker._serve_run(Mock(), exchange, 1)
+                worker._serve_run(child, exchange, 1)
             exchange.assert_not_called()
+        invalid_exchange = Mock(return_value={"other": 1})
         with self.assertRaises(ValueError):
-            worker._respond(REQUEST, Mock(return_value={"other": 1}))
+            worker._respond(REQUEST, invalid_exchange)
 
     def test_positive_acknowledgement_is_required_after_every_run(self):
         child = Mock()
@@ -134,6 +136,7 @@ class PilotWorkerTests(unittest.TestCase):
         self.assertFalse(self.output.exists())
 
     def test_parent_stop_seals_single_durable_run(self):
+        plan_hash = digest(self.plan)
         for accepted in (False, True):
             output = self.root / str(accepted)
             calls = []
@@ -144,7 +147,7 @@ class PilotWorkerTests(unittest.TestCase):
                 return {"accepted": accepted}
             with (patch.object(worker, "INPUT", self.input), patch.object(worker, "CAMPAIGN", output),
                   patch.object(worker, "_ask", side_effect=ask), self.assertRaises(ValueError)):
-                worker.run_pilot(digest(self.plan))
+                worker.run_pilot(plan_hash)
             self.assertEqual(calls, ["request", "record"])
             manifest = study._read_json(output / "manifest.json")
             self.assertEqual(manifest["state"], "stopped" if accepted else "interrupted")
@@ -153,11 +156,13 @@ class PilotWorkerTests(unittest.TestCase):
 
     def test_release_refusal_leaves_no_exchange(self):
         exchange = Mock()
+        release = Mock(side_effect=ValueError("declined"))
+        checks = Mock(return_value=dict.fromkeys(range(14), True))
         with (patch.object(isolation.subprocess, "Popen") as launch,
               patch.object(isolation, "_read_frame", return_value={}),
               self.assertRaisesRegex(ValueError, "declined")):
-            isolation._exchange(["synthetic"], {}, lambda _: dict.fromkeys(range(14), True), 5,
-                                release=Mock(side_effect=ValueError("declined")), exchange=exchange)
+            isolation._exchange(["synthetic"], {}, checks, 5, release=release, exchange=exchange)
+        release.assert_called_once()
         exchange.assert_not_called()
         launch.return_value.__enter__.return_value.stdin.write.assert_called_once_with(b"{}\n")
 

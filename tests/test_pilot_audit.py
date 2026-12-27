@@ -84,11 +84,12 @@ class PilotAuditTests(unittest.TestCase):
             ("record.is_mock", True), ("record.model", "other"), ("record.observed_models", []),
             ("record.model_calls", 2), ("record.events", None),
         ):
-            with self.subTest(path=path, value=value), self.assertRaises(ValueError):
+            with self.subTest(path=path, value=value):
                 args = _fixture()
                 target, _, key = path.rpartition(".")
                 (args[target] if target else args)[key] = value
-                audit_run(**args)
+                with self.assertRaises(ValueError):
+                    audit_run(**args)
 
     def test_rejects_dangling_duplicated_or_reordered_events(self):
         for position, field, value in (
@@ -97,14 +98,15 @@ class PilotAuditTests(unittest.TestCase):
             (2, "data", {"finish_reason": "invalid_response"}), (3, "type", "other"),
             (3, "data", {"status": "refused"}),
         ):
-            with self.subTest(position=position, field=field, value=value), self.assertRaises(ValueError):
+            with self.subTest(position=position, field=field, value=value):
                 args = _fixture()
                 args["record"]["events"][position][field] = value
-                audit_run(**args)
+                with self.assertRaises(ValueError):
+                    audit_run(**args)
 
     def test_ledger_requires_every_index_once_even_if_receipts_are_valid(self):
         for kind in ("missing", "extra", "duplicated", "reused"):
-            with self.subTest(kind=kind), self.assertRaises(ValueError):
+            with self.subTest(kind=kind):
                 args = _fixture(before=1, calls=2)
                 ledger = args["reservations"]
                 if kind == "missing":
@@ -115,7 +117,8 @@ class PilotAuditTests(unittest.TestCase):
                     ledger[f"{1:032x}"]["metadata"]["study_request_index"] = 2
                 else:
                     args["record"]["events"][4]["data"]["usage"] = _receipt(2)[0]
-                audit_run(**args)
+                with self.assertRaises(ValueError):
+                    audit_run(**args)
 
     def test_reservation_and_receipt_must_both_match_the_attempt_and_original(self):
         for group, field, value in (
@@ -130,21 +133,23 @@ class PilotAuditTests(unittest.TestCase):
             ("usage", "total_tokens", 139), ("raw", "model", "other"), ("raw", "service_tier", "other"),
             ("raw", "usage", {"prompt_tokens": 119, "completion_tokens": 21, "total_tokens": 140}),
         ):
-            with self.subTest(group=group, field=field), self.assertRaises(ValueError):
+            with self.subTest(group=group, field=field):
                 args = _fixture()
                 usage = args["record"]["events"][2]["data"]["usage"]
                 entry = args["reservations"][usage["reservation_id"]]
                 groups = {"entry": entry, "metadata": entry["metadata"], "usage": usage, "raw": usage["raw_response"]}
                 groups[group][field] = value
-                audit_run(**args)
+                with self.assertRaises(ValueError):
+                    audit_run(**args)
 
     def test_jointly_changed_ledger_and_receipt_do_not_override_pinned_rates(self):
         for entry_field, receipt_field in (("reserved_eur", "reserved_eur"), ("amount_eur", "estimated_cost_eur")):
-            with self.subTest(field=entry_field), self.assertRaises(ValueError):
+            with self.subTest(field=entry_field):
                 args = _fixture()
                 usage = args["record"]["events"][2]["data"]["usage"]
                 usage[receipt_field] = args["reservations"][usage["reservation_id"]][entry_field] = "0.001"
-                audit_run(**args)
+                with self.assertRaises(ValueError):
+                    audit_run(**args)
 
     def test_zero_usage_is_not_a_confirmed_provider_call(self):
         args = _fixture()
@@ -165,10 +170,11 @@ class PilotAuditTests(unittest.TestCase):
 
     def test_exact_execution_limits_and_observed_tool_count(self):
         for key in ("max_model_calls", "max_tool_calls", "timeout_seconds"):
-            with self.subTest(key=key), self.assertRaises(ValueError):
+            with self.subTest(key=key):
                 args = _fixture()
                 args["record"]["events"][0]["data"]["limits"][key] += 1
-                audit_run(**args)
+                with self.assertRaises(ValueError):
+                    audit_run(**args)
         args = _fixture()
         args["record"]["tool_calls"] = 1
         with self.assertRaises(ValueError):
@@ -238,8 +244,9 @@ class SerialPilotAuditTests(unittest.TestCase):
 
     def test_unrelated_new_bookings_are_not_history(self):
         self.entries["unrelated"] = deepcopy(self.entries["prior"])
+        record, snapshot = self._next(1)
         with self.assertRaises(ValueError):
-            self.audit.check(*self._next(1))
+            self.audit.check(record, snapshot)
 
     def test_repeated_response_id_across_runs(self):
         self.audit.check(*self._next(1))

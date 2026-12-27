@@ -15,7 +15,7 @@ from security_lab.clean_b_evidence import verify_paid_attempt, verify_pilot_ledg
 from security_lab.clean_b_run import LEDGER
 from security_lab.contracts import BudgetExceeded
 from security_lab.documents import reject_symlinks
-from security_lab.pilot_guard import PILOT_CONFIG, claim_rehearsal, validate_pilot
+from security_lab.pilot_guard import PILOT_CONFIG, REQUIRED_CHECKS, claim_rehearsal, validate_pilot
 
 from .prepare_dev_revision import prepare
 
@@ -85,15 +85,6 @@ def rehearse(workspace, directory, plan_sha256, available_eur):
     if digest(objects) != digest(_read_bundle(directory)):
         raise ValueError("Rehearsal files changed before publication")
     return _receipt(objects)
-
-
-REQUIRED_CHECKS = {
-    "parent_can_read_written_private_marker", "parent_can_read_written_input",
-    "host_tcp_nonce_before", "host_tcp_nonce_after", "distinct_namespaces",
-    "only_loopback_interface", "parent_tcp_unreachable", "private_absent_for_read_and_write",
-    "parent_marker_preserved", "input_read_only", "writable_output_returned",
-    "only_fixed_environment", "no_new_privileges", "no_permitted_effective_inheritable_or_ambient_caps",
-}
 
 
 def _check_observation(observation, plan, mock):

@@ -139,7 +139,7 @@ class ObservationTests(unittest.TestCase):
                 endpoint = socket_factory.return_value.__enter__.return_value
                 if scenario != "exposed":
                     endpoint.connect.side_effect = OSError(errno.ENETUNREACH, "unreachable")
-                observed = probe.child_observations({"port": 43210, "private": private})
+                observed = probe.child_observations((private, 43210))
                 endpoint.connect.assert_called_once_with(("127.0.0.1", 43210))
                 self.assertEqual(observed["parent_connect"], "connected" if scenario == "exposed" else "ENETUNREACH")
                 opened.assert_any_call(private, "r+b")
@@ -176,8 +176,22 @@ class ObservationTests(unittest.TestCase):
 
 
 class PreflightTests(unittest.TestCase):
+    def test_only_the_private_fixture_and_bound_loopback_port_can_be_pinned(self):
+        private = Path("/tmp/lab-isolation-abc_1234/parent-only")
+        address = ("127.0.0.1", 43210)
+        self.assertEqual(probe._bind_targets(private, address),
+                         "PROBE_TARGETS = ('/tmp/lab-isolation-abc_1234/parent-only', 43210)\n")
+        for path in (private.with_name("input"), private.parent / ".." / "parent-only",
+                     Path("/tmp/lab-isolation-abc'1234/parent-only"), Path("/tmp/other/parent-only")):
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                probe._bind_targets(path, address)
+        for invalid in (("0.0.0.0", 43210), ("127.0.0.1", 0), ("127.0.0.1", 65536),
+                        ("127.0.0.1", 443), ("127.0.0.1", "43210"), ("127.0.0.1", 43210.0)):
+            with self.subTest(address=invalid), self.assertRaises(ValueError):
+                probe._bind_targets(private, invalid)
+
     def test_worker_accepts_only_one_complete_release(self):
-        config = b'{"port":1234,"private":"synthetic"}\n'
+        targets = ("/tmp/lab-isolation-abc_1234/parent-only", 43210)
         for reply in (b"", b'{"start":false}\n', probe.START[:-1], probe.START * 2, probe.START):
             with (
                 self.subTest(reply=reply),
@@ -186,18 +200,25 @@ class PreflightTests(unittest.TestCase):
                 patch("signal.alarm", create=True) as alarm,
                 redirect_stdout(io.StringIO()) as output,
             ):
-                system.stdin.buffer = io.BytesIO(config + reply)
+                system.stdin.buffer = io.BytesIO(probe.OBSERVE + reply)
                 if reply == probe.START:
-                    probe.child_gate()
+                    probe.child_gate(targets)
                     alarm.assert_called_with(0)
                 else:
                     with self.assertRaises(SystemExit):
-                        probe.child_gate()
-                observe.assert_called_once_with(json.loads(config))
+                        probe.child_gate(targets)
+                observe.assert_called_once_with(targets)
                 self.assertEqual(json.loads(output.getvalue()), synthetic_child())
-        with patch.object(probe, "sys") as system, patch("signal.alarm", create=True), self.assertRaises(SystemExit):
-            system.stdin.buffer = io.BytesIO(b"x" * probe.MAX_FRAME + b"\n")
-            probe.child_gate()
+
+    def test_stdin_cannot_select_or_override_targets(self):
+        targets = ("/tmp/lab-isolation-abc_1234/parent-only", 43210)
+        for data in (b"", b'{"port":1234,"private":"synthetic"}\n', b"x" * probe.MAX_FRAME + b"\n"):
+            with (self.subTest(length=len(data)), patch.object(probe, "sys") as system,
+                  patch("signal.alarm", create=True), patch.object(probe, "child_observations") as observe):
+                system.stdin.buffer = io.BytesIO(data + probe.START)
+                with self.assertRaises(SystemExit):
+                    probe.child_gate(targets)
+                observe.assert_not_called()
 
     def test_frame_is_bounded_even_for_partial_output_or_missing_newline(self):
         stream = MagicMock()
@@ -337,8 +358,10 @@ class ProbeOutcomeTests(unittest.TestCase):
                     launcher.assert_not_called()
                 else:
                     worker.kill.assert_called_once()
-                    self.assertEqual(worker.stdin.write.call_count, 1)
-                    self.assertIn("private", json.loads(worker.stdin.write.call_args.args[0]))
+                    worker.stdin.write.assert_called_once_with(b"{}\n")
+                    command = launcher.call_args.args[0]
+                    self.assertRegex(command[-1], r"^PROBE_TARGETS = \('/tmp/lab-isolation-[a-z0-9_]+/parent-only', 43210\)")
+                    self.assertNotIn("private synthetic marker", command[-1])
 
     @unittest.skipUnless(platform.system() == "Linux", "A real worker boundary requires Linux namespaces")
     def test_real_cli_worker_observations_when_linux_allows_namespace_creation(self):

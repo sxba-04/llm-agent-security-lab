@@ -63,6 +63,21 @@ class CliLedgerTests(unittest.TestCase):
             self.assertEqual(luna_pilot.main(["plan", *self.pilot_args, *args]), 0)
         return json.loads(output.getvalue())
 
+    def test_consumed_comparison_blocks_paid_entry_points_even_if_marker_is_empty(self):
+        from security_lab.pilot_backup import DEV_DIRECTORY, DEV_PLAN_SHA256
+
+        folder = self.root / "runs" / DEV_DIRECTORY
+        folder.mkdir(parents=True)
+        self.assert_rejected_before_credentials()
+        ledger = BudgetLedger(self.current)
+        item = ledger.reserve("0.001", {"study_plan_sha256": DEV_PLAN_SHA256})
+        ledger.settle(item, "0.0001")
+        before = self.current.read_bytes()
+        self.assert_rejected_before_credentials(self.current)
+        folder.rmdir()
+        self.assert_rejected_before_credentials()
+        self.assertEqual(self.current.read_bytes(), before)
+
     def test_default_paths_agree_and_planning_does_not_create_a_ledger(self):
         self.assertEqual(self.campaign_path(), self.current)
         planned = self.pilot_plan()

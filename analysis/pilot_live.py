@@ -20,6 +20,7 @@ from security_lab.cli_ledger import local_ledger
 from security_lab.contracts import ModelError, ReceivedResponseError
 from security_lab.documents import reject_symlinks
 from security_lab.pilot_audit import PilotAudit, _check_response
+from security_lab.pilot_backup import DEV_DIRECTORY as ATTEMPT, DEV_PLAN_SHA256
 from security_lab.pilot_guard import PILOT_CAP_EUR, PILOT_CONFIG, _sync_directory
 from security_lab.providers import OpenAIModel
 
@@ -29,7 +30,6 @@ from .pilot_sender import PilotSender
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKSPACE = ROOT / "runs"
-ATTEMPT = Path("studies/dev-comparison-v2")
 
 
 def _key():
@@ -197,7 +197,8 @@ def _opening_messages(directory, plan):
 def execute(directory, receipt, expected):
     folder = reject_symlinks(WORKSPACE / ATTEMPT)
     plan, claim = _plan(directory, receipt)
-    if (digest(plan) != expected or folder.exists() or rehearsal.check_history(WORKSPACE) != claim["ledger_sha256"]):
+    if (digest(plan) != expected or folder.exists() or expected != DEV_PLAN_SHA256
+            or rehearsal.check_history(WORKSPACE) != claim["ledger_sha256"]):
         raise ValueError("Plan mismatch, changed ledger or consumed pilot")
     ledger = local_ledger(WORKSPACE, WORKSPACE / LEDGER, request_limit_eur=claim["cost"]["per_request_estimate_eur"])
     openings = _opening_messages(directory, plan)
@@ -243,7 +244,8 @@ def main():
             result = execute(args.directory, args.receipt_sha256, args.execute_paid_dev)
         else:
             plan, _ = _plan(args.directory, args.receipt_sha256)
-            result = {"active_plan_sha256": digest(plan), "model_api_requests": 0}
+            result = {"active_plan_sha256": digest(plan), "matches_frozen_dev_plan": digest(plan) == DEV_PLAN_SHA256,
+                      "model_api_requests": 0}
     except (ValueError, ModelError, RuntimeError, KeyError, OSError, TypeError, subprocess.SubprocessError) as error:
         parser.exit(2, f"DEV pilot stopped ({type(error).__name__}). Preserve the attempt and reconcile.\n")
     print(json.dumps(result, indent=2))

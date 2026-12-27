@@ -28,6 +28,7 @@ from .clean_b_run import ATTEMPT as PAID_B_ATTEMPT, CAMPAIGN as PAID_CLEAN_B
 from .clean_b_rehearsal import ATTEMPT as CLEAN_B_ATTEMPT, REHEARSAL as CLEAN_B_REHEARSAL
 from .documents import DOCUMENT_ID, load_document, reject_symlinks
 from .jobs import ACTIVE_STATES, _worker_lease
+from .pilot_backup import DEV_CAMPAIGN, verify_dev_attempt
 
 INDEX_NAME = "workspace-index.json"
 FORMAT_KIND = "security-lab-workspace"
@@ -186,12 +187,16 @@ def _check_workspace(workspace: Path) -> dict[str, Any]:
     root_reviews = _check_root_reviews(workspace)
     rehearsal = _clean_b_rehearsal_evidence(workspace, CLEAN_B_REHEARSAL.as_posix() in campaigns)
     paid = verify_paid_attempt(workspace)
+    dev = verify_dev_attempt(workspace, paid)
+    if dev is not None:
+        campaigns[DEV_CAMPAIGN.as_posix()] = archives.verify_campaign_directory(workspace / DEV_CAMPAIGN)
     pilot = reject_symlinks(workspace / LUNA_PILOT, workspace)
     marker_only = (rehearsal is not None and not rehearsal["campaign_present"]
                    or paid is not None and paid["state"] == "interrupted")
     return {"campaigns": campaigns, "documents": documents, "verified_root_reviews": root_reviews,
             **({"clean_b_rehearsal": rehearsal} if rehearsal is not None else {}),
             **({"clean_b_paid_attempt": paid} if paid is not None else {}),
+            **({"dev_comparison": dev} if dev is not None else {}),
             "luna_pilot_source_commit": _pilot_source_commit(pilot),
             "supplementary_operations": _operational_evidence(workspace),
             "evidence_complete": not marker_only and all(value["evidence_complete"] for value in campaigns.values()),
@@ -417,6 +422,8 @@ def _source_provenance(check: dict) -> dict:
     entries = {name: campaign["source_provenance"] for name, campaign in check["campaigns"].items()}
     if "clean_b_paid_attempt" in check:
         entries[PAID_CLEAN_B.as_posix()] = check["clean_b_paid_attempt"]["source_provenance"]
+    if "dev_comparison" in check:
+        entries[DEV_CAMPAIGN.as_posix()] = check["dev_comparison"]["source_provenance"]
     return entries
 
 
@@ -507,6 +514,8 @@ def export_workspace(workspace: str | Path, source_root: str | Path, output_path
                 raise ValueError("Workspace campaign inventory differs from the verified backup")
             if report.get("clean_b_paid_attempt") != check.get("clean_b_paid_attempt"):
                 raise ValueError("Paid clean B attempt differs from the verified backup")
+            if report.get("dev_comparison") != check.get("dev_comparison"):
+                raise ValueError("DEV comparison differs from the verified backup")
             if report.get("clean_b_rehearsal") != check.get("clean_b_rehearsal"):
                 raise ValueError("Clean B rehearsal attempt differs from the verified backup")
             with candidate.open("rb+") as stream:

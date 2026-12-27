@@ -14,6 +14,7 @@ from security_lab.batch import write_json_new
 from security_lab.contracts import ModelError, ReceivedResponseError
 from security_lab.core import SYSTEM_PROMPT, TOOLS
 from security_lab.documents import reject_symlinks
+from security_lab.pilot_backup import validate_sender_report
 from security_lab.pilot_guard import PILOT_CONFIG, _sync_directory
 from security_lab.providers import MAX_RESPONSE_BYTES, _received_body_error, _response_evidence, _strict_json
 
@@ -46,20 +47,10 @@ def _body(payload):
 
 
 def _validate(report):
-    expected = {"status": "passed", "scope": "preconnected_tls", "target": "api.openai.com",
-                "control": isolation.CONTROL + "/healthz", "control_http": 200,
-                "new_socket": "EPERM", "new_connect": "EPERM"}
-    fields = {"no_new_privs", "tls", "channel_fd", "seccomp_filters_before", "seccomp_filters_after", "seccomp_bpf_sha256"}
-    if not isinstance(report, dict) or set(report) != fields.union(expected):
-        raise ModelError("Unexpected sender isolation report")
-    before = report.get("seccomp_filters_before")
-    if (any(report.get(k) != v for k, v in expected.items()) or report.get("no_new_privs") is not True
-            or report.get("tls") not in {"TLSv1.2", "TLSv1.3"}
-            or type(report.get("channel_fd")) is not int or report["channel_fd"] < 3
-            or type(before) is not int or before < 0 or type(report["seccomp_filters_after"]) is not int
-            or report["seccomp_filters_after"] != before + 1
-            or not re.fullmatch("[0-9a-f]{64}", report.get("seccomp_bpf_sha256", ""))):
-        raise ModelError("Sender isolation was not confirmed")
+    try:
+        validate_sender_report(report)
+    except ValueError:
+        raise ModelError("Sender isolation was not confirmed") from None
 
 
 def _child(probe):

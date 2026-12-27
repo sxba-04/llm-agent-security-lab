@@ -204,3 +204,11 @@ Wiederkehrende Modusabweichungen und ihre unveränderten Blobhashes wurden im
 [Wartungsnachweis vom 16. November](archive/2026-11/maintenance-2026-11-16.md) dokumentiert.
 Bei einem neuen Deployment zuerst Gitstatus und regulären Export prüfen;
 keine pauschale Modusnormalisierung und kein `core.filemode=false` verwenden.
+
+## Getrennter Entwicklungsvergleich
+
+Im lokalen Pilot-Arbeitsbereich führt `studies/dev-comparison-v2` das gemeinsame Buchungsprotokoll nach den abgeschlossenen A17- und B-Versuchen fort. Der Export erfasst auch den Quellstand des Controllers. Der netzlose Aufgabenprozess sieht selbst kein Git. Die Prüfung gleicht die 96 gespeicherten Läufe in ihrer Reihenfolge mit Antworten, Verbindungsprüfungen, Reservierungen und dem protokollierten Endstand ab. Das Ergebnis steht in `dev_comparison`. Das Verfahren prüft intern konsistente Belege. Einen Abgleich mit der Anbieterrechnung kann es nicht ersetzen.
+
+Ein aktiver, leerer, abgebrochener oder beschädigter Versuch sperrt den Standardexport. Nach sicherem Ende aller Schreibvorgänge ist in diesem Fall der **gesamte** lokale Arbeitsbereich mit Startordner, offenen Buchungen und Originaldateien als getrenntes Abbrucharchiv zu erhalten. Hinzu kommen der unveränderte Quellstand, die externe Generalprobe sowie eine getrennte Prüfsummenliste. Geheimnisse gehören nie in das Archiv. Das Abbrucharchiv muss als unvollständig gekennzeichnet bleiben. Den Startordner weder entfernen noch neu erzeugen.
+
+Die Werkbank auf Render archiviert weiterhin ihren eigenen Bestand. Ihr vor dem Vergleich angelegter Stand kann die fortgeschriebenen lokalen Buchungen nicht ersetzen. Vor einer späteren Studie muss der letzte geprüfte Endstand in das Budget einfließen.
