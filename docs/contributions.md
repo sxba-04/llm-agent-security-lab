@@ -4,6 +4,8 @@ Für die aktuelle Planung siehe [Studienstand](studienstand.md). Frühe Einträg
 
 ## 27. Dezember 2026
 
+Codex entwickelte die [mehrteilige Offline-Sicherung](large-backup.md) und die Überprüfung auf zwei getrennten GitHub-Runnern. Parallele KI-Beiträge umfassten die simulierten Kampagnen, Regressionstests und die Abwägung zu Render Sandboxes. Eine unabhängige Gegenprüfung ergab, dass ein zwischenzeitlich entstandener leerer Startordner im Dateivergleich fehlen konnte. Der Export prüft deshalb auch den Versuchszustand erneut. Die 25.920 zusätzlichen Dateien sind ausschließlich synthetische Platzhalter. Weder menschliche Urteile noch die Messdaten des früheren Piloten wurden verändert.
+
 Bei der [Nachprüfung auf Ubuntu](https://github.com/sxba-04/llm-agent-security-lab/actions/runs/52148594286/job/161253986486) trat ein Schreibfehler an der Eingabepipe auf. Codex reproduzierte den zeitabhängigen Effekt mit einem synthetischen Prozess und ergänzte nach unabhängiger KI-Prüfung die [Vorprüfung](github-actions.md) beider Linux-Integrationstests. Der genaue Auslöser auf dem damaligen Runner bleibt offen. Das Prüfsystem des Entwicklungspiloten und die 14 Isolationskriterien blieben unverändert.
 
 Codex prüfte die [Eignung von Render](render-eignung.md) am laufenden Webdienst und mit parallelen KI-Beiträgen zu Isolation, Sicherung und lokaler Größenprüfung. Zwei lokale Simulationen mit Entwicklungskopien und ein Grenztest des Archivformats lieferten technische Befunde. Beim Test eines Prozessabbruchs stellte Codex die Übergabe der Bereitschaftsmeldung auf atomare Veröffentlichung um. Der Webdienst, die Modellmessungen und die wissenschaftliche Bewertung blieben unverändert.

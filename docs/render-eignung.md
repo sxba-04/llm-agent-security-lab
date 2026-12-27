@@ -68,3 +68,19 @@ Der [Export](../src/security_lab/backup.py) zählt Workspace und Quellen gemeins
 2. Am Ziel alle 14 Prüfungen des Aufgabenprozesses und den [positiven und negativen Verbindungstest](comparison-readiness.md) des getrennten Senders bestehen. Das System muss fehlende Voraussetzungen vor dem ersten Versand erkennen.
 3. Versuchskennung, Startsperre, Reservierungen, Quittungen und vollständige Laufdaten fortlaufend außerhalb des Messrechners sichern. Die Vollständigkeit auch bei maximaler Dateizahl nachweisen, etwa über einzeln prüfbare Teilarchive mit gemeinsamem Verzeichnis. Nach Prozess- und Systemabbruch auf einem zweiten System wiederherstellen und jeden automatischen Neuversand ausschließen.
 4. Den [offenen Buchungsstand](studienstand.md) einschließlich Reservierung 99 abgleichen. Eine neue Messreihe braucht einen eigenen Plan und eine Kostenentscheidung. Bis dahin nur technische Proben mit synthetischen Daten.
+
+## Ergänzung zur getrennten Ausführung mit Render Sandboxes
+
+Die [neue Größenprobe](large-backup.md) berücksichtigt auch die beiden Transportdateien je Anfrage. Sie prüft eine ruhende Kopie. Für die Auswahl des Messorts bleibt entscheidend, welche Belege während des Betriebs einen Ausfall überstehen.
+
+Die folgende Einschätzung beruht auf der am 27. Dezember 2026 abgerufenen Anbieterdokumentation. Keine Sandbox wurde gebucht oder praktisch getestet.
+
+| Anforderung | Render Sandboxes | Konsequenz für die Studie |
+| --- | --- | --- |
+| Standort und Trennung | [Öffentliche Beta](https://render.com/docs/sandboxes), laut [Grenzen und Preisen](https://render.com/docs/sandboxes-limits) derzeit nur Oregon. Keine private Verbindung zu anderen Render-Diensten. | Standort und Datenweg vorab entscheiden. Die Frankfurter Werkbank stellt keinen privaten Speicherkanal bereit. |
+| Netzwerk | [Standardeinstellung](https://render.com/docs/sandboxes-creating) erlaubt ausgehenden Verkehr. Vollsperre oder eine HTTPS-Zielliste sind möglich. | Aufgabenprozess ohne Netz und ohne Schlüssel testen. Getrennter Sender mit gültigem CONNECT-Proxy und Positiv- und Negativkontrolle bleibt nachzuweisen. |
+| Laufzeit | Voreinstellung 24 Stunden, Leerlaufpause nach 15 Minuten. Hintergrundprozesse allein setzen den Leerlaufzähler nicht zurück. Beide Zeiten sind konfigurierbar. | 720 × 120 Sekunden ergeben bei sequenzieller Ausschöpfung genau 24 Stunden ohne Steuerung und Sicherung. Bei 240 Läufen ergeben sich acht Stunden. Das sind Rechenbeispiele. |
+| Wiederanlauf | Terminierung entfernt das lokale Dateisystem. [Laufzeit-Snapshots](https://render.com/docs/sandboxes-snapshots) können alte Prozesse fortsetzen. | Bei unklarem Versand Startsperre erhalten. Externen letzten bestätigten Stand ohne laufenden Sender prüfen. Keine Wiederaufnahme aus einem Prozessabbild mit Sendeberechtigung. |
+| Kosten | Hobby unterstützt die Funktion. Für 1 CPU und 2 GB fallen pro aktiver Stunde 0,038 USD für RAM zuzüglich 0,12 USD je verbrauchter CPU-Stunde an. | Eine Instanz unter 24 Stunden Volllast kostet rechnerisch 3,792 USD reine Rechenzeit. Ausgaben für weitere Instanzen, Datenverkehr, Ablage und Modelle sind nicht enthalten. |
+
+**Empfehlung.** Zuerst die fortlaufende Sicherung unabhängig vom Anbieter technisch erproben. Ein vom Team dauerhaft betriebener Linux-Host mit der [privaten VM](vm-ausfallprobe.md) bleibt die Referenz, sofern ein solcher Host verfügbar ist. Eine getrennte Sandbox kommt für eine ausdrücklich genehmigte technische Probe infrage. Die dokumentierten Funktionen allein belegen weder unsere 14 Isolationskriterien noch einen geeigneten Anbieterkanal.

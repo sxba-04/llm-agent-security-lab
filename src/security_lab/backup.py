@@ -265,26 +265,26 @@ def _is_download_cache(directory: Path, workspace: Path) -> bool:
     return True
 
 
-def _workspace_child_files(child: Path) -> list[tuple[str, Path, tuple]]:
+def _workspace_child_files(child: Path, max_files: int) -> list[tuple[str, Path, tuple]]:
     def allow_unpublished(path: Path) -> bool:
         return (child.name == "studies" and (child.parent / PAID_B_ATTEMPT).is_file()
                 and unpublished_paid_write(path, child))
     return [("workspace/" + child.name + "/" + name, path, stamp)
-            for name, path, stamp in archives._export_files(child, allow_unpublished=allow_unpublished)
+            for name, path, stamp in archives._export_files(child, allow_unpublished=allow_unpublished, max_files=max_files)
             if not (child.name == "workers" and "/" not in name and name.endswith(".lock"))]
 
 
-def _workspace_files(workspace: Path) -> list[tuple[str, Path, tuple]]:
+def _workspace_files(workspace: Path, *, max_files: int = archives.MAX_FILES) -> list[tuple[str, Path, tuple]]:
     files = []
     total = 0
     folded = set()
     for child in _workspace_children(workspace):
-        for name, path, stamp in _workspace_child_files(child):
+        for name, path, stamp in _workspace_child_files(child, max_files):
             if name.casefold() in folded:
                 raise ValueError("Colliding workspace paths")
             folded.add(name.casefold())
             total += stamp[0]
-            if total > archives.MAX_TOTAL_BYTES or len(files) >= archives.MAX_FILES:
+            if total > archives.MAX_TOTAL_BYTES or len(files) >= max_files:
                 raise ValueError("Workspace exceeds backup limits")
             files.append((name, path, stamp))
     return files
@@ -556,6 +556,22 @@ def _validate_source_info(sources: Any, files: dict) -> None:
         raise ValueError("Source snapshot inventory mismatch")
 
 
+def _restored_evidence(destination: Path, sources: dict) -> dict:
+    """Check all campaigns and their provenance only after the whole snapshot has been extracted."""
+    workspace = destination / "workspace"
+    check = _check_workspace(workspace)
+    for name in SOURCE_LOCKFILES:
+        if not (destination / "source" / sources["current_commit"] / name).is_file():
+            raise ValueError("Required source lockfiles missing")
+    coverage = _source_coverage(check, destination / "source")
+    # A partial pilot can lack a commit ID, so it cannot appear in missing_commits.
+    pilot_covered = (not (workspace / LUNA_PILOT).exists()
+                     or check["luna_pilot_source_commit"] in sources["included_commits"])
+    return {"source_snapshots": sources, "campaign_source_verified": coverage,
+            "source_evidence_complete": pilot_covered and all(coverage.values()) and not sources["missing_commits"],
+            **check}
+
+
 def _verify_into(path: Path, destination: Path) -> dict:
     if path.is_symlink() or not path.is_file() or path.stat().st_size > archives.MAX_ARCHIVE_BYTES:
         raise ValueError("Invalid or oversized workspace backup")
@@ -567,21 +583,10 @@ def _verify_into(path: Path, destination: Path) -> dict:
         workspace = destination / "workspace"
         workspace.mkdir(exist_ok=True)
         _workspace_files(workspace)
-        check = _check_workspace(workspace)
-        sources = index["sources"]
-        for name in SOURCE_LOCKFILES:
-            if not (destination / "source" / sources["current_commit"] / name).is_file():
-                raise ValueError("Required source lockfiles missing")
-        coverage = _source_coverage(check, destination / "source")
-        # A partial pilot can lack a commit ID, so it cannot appear in missing_commits.
-        pilot_covered = (not (workspace / LUNA_PILOT).exists()
-                         or check["luna_pilot_source_commit"] in sources["included_commits"])
         return {"verified": True, "authenticity_verified": False, "schema_version": 1,
                 "archive_sha256": archives._sha(path), "files": len(index["files"]),
                 "expanded_bytes": sum(item["size"] for item in index["files"].values()),
-                "source_snapshots": sources, "campaign_source_verified": coverage,
-                "source_evidence_complete": pilot_covered and all(coverage.values()) and not sources["missing_commits"],
-                **check}
+                **_restored_evidence(destination, index["sources"])}
     except (zipfile.BadZipFile, zipfile.LargeZipFile, UnicodeError, OSError, KeyError, TypeError) as exc:
         raise ValueError("Invalid or inconsistent workspace backup") from exc
 

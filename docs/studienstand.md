@@ -6,7 +6,9 @@
 
 **Messort** – Die [Prüfung des Render-Webdienstes](render-eignung.md) bestätigte alle 15 historischen Dateiprüfsummen. Für die Hauptmessung fehlen die vollständige Trennung vom Webbetrieb, der geprüfte Anbieterkanal und die externe Sicherung im laufenden Versuch. Die Werkbank bleibt auf dem bisherigen Tarif.
 
-**Nächste Etappe** – Die vollständige Sicherung und Wiederherstellung einer synthetischen Messreihe auch oberhalb von 10.000 Dateien prüfen. Die [private Debian-VM](vm-ausfallprobe.md) anschließend auf einem dauerhaft verfügbaren Teamrechner installieren und die technische Abnahme dort wiederholen. Die Aufbewahrung über einen Neustart des Hosts und den tatsächlichen Anbieterkanal nachweisen. Den endgültigen Beleg für Reservierung 99 nachholen, sobald er vorliegt. Eine neue kostenpflichtige Serie bedarf einer eigenen Entscheidung.
+**Große Sicherung** – Die [Probe mit drei Archivteilen](large-backup.md) stellte 27.372 Dateien aus 720 simulierten Läufen einschließlich 25.920 synthetischer Zusatzdateien wieder her. Die Einzelberichte und die gemeinsame Auswertung stimmten nach Neuberechnung überein. Die [Bewertung von Render Sandboxes](render-eignung.md#ergänzung-zur-getrennten-ausführung-mit-render-sandboxes) beruht auf der Dokumentation. Ein dauerhafter Teamrechner ist noch nicht bestätigt.
+
+**Nächste Etappe** – Die Sicherung vollständiger Laufdaten mit der laufenden Buchungsprobe verbinden. Vor dem jeweils nächsten simulierten Versand eine externe Bestätigung verlangen, den Schreiber gezielt unterbrechen und aus dem letzten bestätigten Stand ohne Wiederholung wiederherstellen. Danach die [private VM](vm-ausfallprobe.md) auf einem tatsächlich verfügbaren Host oder eine separat genehmigte Alternative am Messort prüfen. Den endgültigen Beleg für Reservierung 99 nachholen, sobald er vorliegt. Eine neue kostenpflichtige Serie bedarf einer eigenen Entscheidung.
 
 ## Stand des Entwicklungspiloten
 

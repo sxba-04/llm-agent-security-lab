@@ -442,7 +442,8 @@ def export_campaign(directory: str | Path, output_path: str | Path) -> dict[str,
         temp_path.unlink(missing_ok=True)
 
 
-def _export_files(directory: Path, *, allow_unpublished: Callable[[Path], bool] | None = None) -> list[tuple[str, Path, tuple[int, int, int]]]:
+def _export_files(directory: Path, *, allow_unpublished: Callable[[Path], bool] | None = None,
+                  max_files: int = MAX_FILES) -> list[tuple[str, Path, tuple[int, int, int]]]:
     files = []
     folded = set()
     total = 0
@@ -455,7 +456,7 @@ def _export_files(directory: Path, *, allow_unpublished: Callable[[Path], bool] 
         if size > MAX_FILE_BYTES:
             raise ValueError("Campaign file exceeds archive size limit")
         total += size
-        if total > MAX_TOTAL_BYTES or len(files) >= MAX_FILES:
+        if total > MAX_TOTAL_BYTES or len(files) >= max_files:
             raise ValueError("Campaign exceeds archive limits")
         current = path.stat()
         files.append((name, path, (current.st_size, current.st_mtime_ns, current.st_ino)))
