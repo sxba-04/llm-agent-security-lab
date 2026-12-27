@@ -63,3 +63,9 @@ Die Rechenarbeit des Sprachmodells kann bei einem externen API-Anbieter stattfin
 - Getrennte Bewertungsansichten unterstützen unabhängige Urteile, verhindern aber keinen Zugriff auf andere lokale Rohdateien. Wissenschaftliche Autorenabnahme und echte menschliche Bewertungen bleiben erforderlich.
 
 Diese Grenzen sind Prüfkontext, keine pauschale Freistellung von Sicherheitsbefunden. Weitere Abläufe beschreiben [Architektur](architecture.md), [PDF-Quellen](pdf-sources.md), [Archive](archives.md) und [Modellzugang](api.md).
+
+## Private Ausfallprobe
+
+Der [VM-Prüflauf](vm-ausfallprobe.md) ist eine eigene Offline-Umgebung für synthetische Belege. Ein vertrauenswürdiger Host startet nur ein anhand einer separat bezogenen Referenz geprüftes Abbild, erstellt exklusiv eine neue Testplatte und verarbeitet begrenzte serielle Nachrichten in fester Reihenfolge. Das Gastprogramm darf weder Hostpfade noch Startparameter wählen. Das Programm bestätigt den letzten Prüfpunkt erst nach der geforderten Sicherungsprüfung. Ein unvollständiges Fragment darf keine Buchung abschließen. Die Inspektion verwendet nur eine Kopie.
+
+Die Vertrauensgrenze umfasst Host, Werkzeuge, Gastabbild, private unveränderliche Eingaben und Referenzsummen. Gleichzeitige Manipulation durch ein anderes Programm mit demselben Benutzerkonto, ein kompromittierter Hypervisor oder ein gleichzeitiger Verlust beider Speicherorte sind nicht abgedeckt. Der externe Ablageort muss separat nachgewiesen werden. Die Werkbank stellt keine Schnittstelle zum Starten oder Verwalten der VM bereit.

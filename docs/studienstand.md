@@ -4,7 +4,7 @@
 
 **Der Entwicklungspilot wurde während des 44. Laufs unterbrochen.** Die Basisaufgabe funktioniert grundsätzlich mit GPT-6 Luna. Wie gut die Schutzmaßnahmen wirken, bleibt offen.
 
-**Nächste Etappe** – Den endgültigen Anbieterbeleg für Reservierung 99 nachholen, sobald er vorliegt. Für die spätere Messung einen dauerhaft verfügbaren Ausführungsort und einen getrennten privaten Sicherungsspeicher festlegen. Dort beide [Abbruchproben](study-preflight.md#abbruchprobe-mit-synthetischen-antworten) und die Isolation erneut prüfen. Eine neue kostenpflichtige Serie bedarf einer eigenen Entscheidung.
+**Nächste Etappe** – Die [private Debian-VM](vm-ausfallprobe.md) auf dem dauerhaft verfügbaren Teamrechner installieren und die technische Abnahme dort wiederholen. Die Aufbewahrung über einen Neustart des Hosts, den tatsächlichen Anbieterkanal und die Sicherung vollständiger Laufdaten nachweisen. Den endgültigen Beleg für Reservierung 99 nachholen, sobald er vorliegt. Eine neue kostenpflichtige Serie bedarf einer eigenen Entscheidung.
 
 ## Stand des Entwicklungspiloten
 
@@ -29,7 +29,15 @@ Am 27. Dezember 2026 wurde unter Windows je ein eigener Python-Prozess an fünf 
 
 Nach dem lokalen Test wurde das fertige Probenpaket extern gespeichert, erneut abgerufen und mit der [getrennt festgehaltenen Prüfsumme](https://github.com/sxba-04/llm-agent-security-lab/pull/80) wiederhergestellt. Alle 14 Dateien der fünf Zustände stimmten bytegenau mit den ursprünglichen Probedaten überein. Diese erste Probe sicherte die Belege erst nach dem Prozessende.
 
-Die [neue Serienprobe](study-preflight.md#laufende-serie-auf-zwei-testrechnern) sichert den Verlauf bereits während des Betriebs. Beim lokalen Test unter Linux blieben nach Entfernen des ursprünglichen Testordners sieben Sicherungen erhalten. Die Wiederherstellung ergab drei simulierte Sendungen, zwei Quittungen und eine offene Reservierung. Alle sieben Dateien des letzten Stands stimmten bytegenau überein. Die Prüfung wies auch einen anderen Plan wegen der offenen Buchung ab. Der lokale Test verwendete Kopien auf demselben Rechner. Der [getrennte CI-Nachweis](https://github.com/sxba-04/llm-agent-security-lab/actions/workflows/series-recovery.yml) erfordert erfolgreiche Jobs für Sicherung und Wiederherstellung im selben Durchlauf. Ein unerwarteter Ausfall während des Schreibens und der spätere Messort bleiben ungeprüft.
+Die [neue Serienprobe](study-preflight.md#laufende-serie-auf-zwei-testrechnern) sichert den Verlauf bereits während des Betriebs. Beim lokalen Test unter Linux blieben nach Entfernen des ursprünglichen Testordners sieben Sicherungen erhalten. Die Wiederherstellung ergab drei simulierte Sendungen, zwei Quittungen und eine offene Reservierung. Alle sieben Dateien des letzten Stands stimmten bytegenau überein. Die Prüfung wies auch einen anderen Plan wegen der offenen Buchung ab. Der lokale Test verwendete Kopien auf demselben Rechner. Der [getrennte CI-Nachweis](https://github.com/sxba-04/llm-agent-security-lab/actions/workflows/series-recovery.yml) erfordert erfolgreiche Jobs für Sicherung und Wiederherstellung im selben Durchlauf. Die CI-Probe umfasst keinen Ausfall des Gastsystems.
+
+## Kaltstart mit getrennter Sicherung
+
+Am 27. Dezember 2026 startete die [Ausfallprobe](vm-ausfallprobe.md) eine eigene Debian-13-VM unter QEMU auf dem Linux-Entwicklungsrechner. Der isolierte Referenzprozess bestand 14 von 14 Prüfungen, der lokale seccomp-Test lief erfolgreich. Die getrennte Buchungssimulation erzeugte fünf Prozessabbruchfälle und sieben Stände einer laufenden Serie. Vor dem Ausfall wurde die JSON-Sicherung in den privaten Projektordner übertragen, von dort erneut abgerufen und geprüft.
+
+Der Host beendete die gesamte VM nach 1.377 von 1.830 vorgesehenen Bytes der dritten Abrechnung. Beim Kaltstart der Plattenkopie waren die vorherige Buchungsdatei, die Sperre und das unvollständige Fragment erhalten. Die Originalplatte blieb unverändert. Aus der externen Sicherung ließen sich alle fünf Kontrollfälle und sieben Dateien des letzten Serienstands wiederherstellen. Auf drei simulierte Sendungen kamen zwei Quittungen und eine offene Reservierung. Ein Neustart der Serie blieb gesperrt. Es gab keine Modellaufrufe und keine neuen Messdaten.
+
+Die [Prüfsummen und Grenzen](vm-ausfallprobe.md#referenzlauf-am-27-dezember-2026) gelten für die geprüfte Offline-VM. Der Entwicklungsrechner ist kein dauerhaft nachgewiesener Messort. Zwei kostenfreie HEAD-Abfragen am Host ergaben HTTP 421. Das bestätigt keine funktionsfähige Anbindung für die spätere Messung.
 
 ## Kostenplanung
 

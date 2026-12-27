@@ -126,3 +126,9 @@ Die [Freigaben](freigaben.md) bündeln Zweck, Geltungsbereich und Grenzen. So ge
 ## Getrennte Abbruchprobe am 27. Dezember 2026
 
 Der Abbruch des Entwicklungspiloten ließ eine Reservierung ohne gesichertes HTTP-Ergebnis zurück. Ein automatischer Neuversand könnte eine bereits bearbeitete Anfrage wiederholen. Die [technische Probe](study-preflight.md#abbruchprobe-mit-synthetischen-antworten) verwendet deshalb den regulären Modelladapter und die lokale Buchungslogik mit einem rein synthetischen Transport. Jede Unterbrechung erhält einen eigenen, gesperrten Ordner. Sicherung und Wiederherstellung sind auf diese Probedaten beschränkt. Die reguläre Werkbanksicherung lehnt einen unvollständigen DEV-Versuch weiterhin ab. Weder der historische Versuch noch seine Freigabe werden verändert.
+
+## Private Ausführungsumgebung am 27. Dezember 2026
+
+Der Entwicklungspilot hing an der Lebensdauer einer Arbeitssitzung. Für die spätere Durchführung wählen wir deshalb eine [private Debian-VM](vm-ausfallprobe.md) auf einem eigenen, dauerhaft verfügbaren Linux-Rechner des Teams. Die Systemdateien sind reproduzierbar, die Belege liegen auf einer eigenen Platte. Eine getrennte private Sicherung muss ohne das Gastsystem lesbar sein. So lässt sich auch der Verlust eines vollständigen Gasts prüfen, ohne die öffentliche Werkbank zu unterbrechen.
+
+Die erste Umsetzung dient der netzlosen Ausfallprüfung mit synthetischen Daten. Für diese Belege verwenden wir den privaten Projektordner „Studienarbeit“ außerhalb der VM. Das getestete System ist als Abbild übertragbar. Die dauerhafte Installation, der Anbieterkanal und die Sicherung aller echten Laufdaten am Messort bleiben gesonderte Nachweise. Die Entscheidung ändert weder die bezahlte Infrastruktur noch den Versuchsplan.
