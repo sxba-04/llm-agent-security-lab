@@ -4,6 +4,8 @@ Für die aktuelle Planung siehe [Studienstand](studienstand.md). Frühe Einträg
 
 ## 27. Dezember 2026
 
+Codex erweiterte die [Ausfallprobe auf mehrere Anfragen je Lauf](multi-recovery.md). Parallele KI-Beiträge umfassten Teilakte, Archiv, Gastbetrieb und unabhängige Gegenprüfung. Die Gegenprüfung rekonstruierte die Stände der lokalen Vorprobe und prüfte den Ausfall jedes einzelnen Pakets. Für die externe Probe wurde das Gastabbild nach der letzten Quelländerung neu erstellt. Der Testtreiber ergänzte den festen Leseaufruf. Die Auswertung zählt nur den vollständig gespeicherten Testlauf. Die Pilotmessung und die menschlichen Urteile blieben unberührt.
+
 Codex verband die [laufende Buchungssicherung mit den vollständigen Laufakten](live-recovery.md). Parallele KI-Beiträge betrafen Testtreiber, Gast, Archiv und Gegenprüfung. Die Gegenprüfung zeigte, dass ein neu indizierter Lauf widersprüchliche Angaben im Startereignis enthalten konnte. Nach der Korrektur prüft die Software den gesamten erwarteten Ereignisverlauf der festen Testaufgabe. Die externe Probe wurde mit dem überarbeiteten Gast wiederholt. Die Probe enthält ausschließlich synthetische Antworten und Testpreise.
 
 Codex entwickelte die [mehrteilige Offline-Sicherung](large-backup.md) und die Überprüfung auf zwei getrennten GitHub-Runnern. Parallele KI-Beiträge umfassten die simulierten Kampagnen, Regressionstests und die Abwägung zu Render Sandboxes. Eine unabhängige Gegenprüfung ergab, dass ein zwischenzeitlich entstandener leerer Startordner im Dateivergleich fehlen konnte. Der Export prüft deshalb auch den Versuchszustand erneut. Die 25.920 zusätzlichen Dateien sind ausschließlich synthetische Platzhalter. Weder menschliche Urteile noch die Messdaten des früheren Piloten wurden verändert.

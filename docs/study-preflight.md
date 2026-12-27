@@ -315,4 +315,4 @@ Die [VM-Ausfallprobe](vm-ausfallprobe.md) führt beide synthetischen Prüfungen 
 
 ### Laufakten und Buchungen gemeinsam sichern
 
-Die [aktive Probe](live-recovery.md) bestätigt jeden der sieben Stände erst nach Rückabruf und unabhängiger Neuberechnung. Sie zeigt für den getesteten Offline-Ablauf, welche Dateien auch ohne die ursprüngliche Gastplatte wiederherstellbar sind. Vor einer bezahlten Serie muss dieser Nachweis für die tatsächliche Umgebung, mehrere mögliche Anfragen je Lauf und den vorgesehenen Umfang vorliegen. Eine offene Buchung sperrt weitere Versuche auch nach der Wiederherstellung.
+Die [aktive Probe](live-recovery.md) bestätigt jeden der sieben Stände erst nach Rückabruf und unabhängiger Neuberechnung. Sie zeigt für den getesteten Offline-Ablauf, welche Dateien auch ohne die ursprüngliche Gastplatte wiederherstellbar sind. Die [Folgeprobe](multi-recovery.md) sichert im zweiten Lauf auch die erste Antwort und das Werkzeugergebnis vor der nächsten Anfrage. Vor einer bezahlten Serie muss dieser Nachweis für die tatsächliche Umgebung und den vorgesehenen Umfang vorliegen. Eine offene Buchung sperrt weitere Versuche auch nach der Wiederherstellung.

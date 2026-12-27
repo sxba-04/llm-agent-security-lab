@@ -146,3 +146,7 @@ Für die anschließende Betriebsprobe verbinden wir zuerst die vollständigen sy
 ## Fortlaufende Sicherung am 27. Dezember 2026
 
 Vor der nächsten simulierten Anfrage müssen sowohl der vorherige abgeschlossene Lauf als auch die neue Reservierung in überprüften Kopien vorliegen. Nur ein geprüfter Rückabruf darf den wartenden [Testprozess](live-recovery.md) freigeben. Ein Abbruch führt zu einer schreibgeschützten Untersuchung der Plattenkopie und einer getrennten Wiederherstellung. Es gibt keine automatische Wiederholung. Für den kurzen Nachweis verwenden wir kumulative Dateien. Bei größeren Serien soll ein bestätigter Index auf unveränderliche Belege verweisen, um Mehrfachübertragungen zu vermeiden.
+
+## Mehrere Anfragen je Lauf am 27. Dezember 2026
+
+Für die [zweite aktive Probe](multi-recovery.md) wird die erste Antwort des offenen Laufs zusammen mit dem Werkzeugrücklauf separat gesichert. Die nächste Anfrage wartet auf die Bestätigung dieser Teilakte und der nächsten Reservierung. Ein Teilbeleg erhält keine Abschlusswertung. Die externe Ablage erhält pro Stand nur neue und geänderte Dateien. Die Abhängigkeit von allen Vorgängern begrenzt die Länge sinnvoller Sicherungsabschnitte. Für den späteren Betrieb sind vollständige Zwischenstände zu prüfen.
