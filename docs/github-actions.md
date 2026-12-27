@@ -24,6 +24,10 @@ Der Workflow startet bei Pull Requests, bei Änderungen auf `main` und auf ausdr
 
 Den kompletten Prüfstand manuell starten: **Actions → Offline tests → Run workflow → Branch auswählen → Run workflow**. Für den gemeinsamen freigegebenen Stand `main` auswählen. Der Button ist verfügbar, wenn der Workflow auf dem Standardbranch liegt und der angemeldete Account Schreibrechte besitzt.
 
+### Wiederherstellung auf einem zweiten Runner
+
+**Synthetic series recovery** läuft bei einschlägigen Pull Requests oder manuell über **Run workflow**. Der Job `capture` sichert fünf Einzelproben und sieben Zwischenstände einer laufenden synthetischen Serie. Der Job `restore` prüft auf einem frischen Runner die ausgelagerten Belege. Beide Jobs müssen erfolgreich sein. Die Aufbewahrung beträgt für diese Probe sieben Tage. [Prüfpunkte, lokale Wiederherstellung und Aussagegrenzen](study-preflight.md#laufende-serie-auf-zwei-testrechnern)
+
 ## 2. Eine Mock-Kampagne bei GitHub ausführen
 
 1. **Actions → Mock campaign** öffnen.

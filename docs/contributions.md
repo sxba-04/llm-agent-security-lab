@@ -12,6 +12,8 @@ Auf Sebastians Auftrag glich Codex mit parallelen Teilprüfungen die [Arbeitswei
 
 Codex entwickelte die [Abbruchprobe](study-preflight.md#abbruchprobe-mit-synthetischen-antworten) mit getrennten KI-Beiträgen für den synthetischen Prozess, die Sicherung und die Ablaufprüfung. Die Tests erzwingen einen Prozessabbruch und prüfen die Belege und die Startsperre. Sie erzeugen weder Modellmessungen noch menschliche Urteile. Die offene Buchung des Entwicklungspiloten blieb unverändert.
 
+Für die [laufende Serienprobe](study-preflight.md#laufende-serie-auf-zwei-testrechnern) teilte Codex die Arbeit an Aufgabenprozess, Sicherungsverfahren und GitHub Actions auf. Eine unabhängige KI-Gegenprüfung erkannte, dass sich eine Abrechnung vor ihre Reservierung datieren ließ. Codex ergänzte die Prüfung der zeitlichen Reihenfolge und Regressionstests. Der erneute Abgleich im Anbieterprojekt betraf ausschließlich den bisherigen Verbrauch. Die Messdaten, Kostenbuchungen und Urteile blieben unverändert.
+
 ## 22. Dezember 2026
 
 Codex überarbeitete die Versuchsplanung, die Ansicht gepaarter Raten und die

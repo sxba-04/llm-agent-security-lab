@@ -1,0 +1,163 @@
+name: Synthetic series recovery
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/series-recovery.yml'
+      - '.github/actions/series-checkpoint/**'
+      - 'analysis/series*.py'
+      - 'analysis/recovery*.py'
+      - 'tests/test_series*.py'
+      - 'tests/test_recovery*.py'
+      - 'src/security_lab/archives.py'
+      - 'src/security_lab/batch.py'
+      - 'src/security_lab/budget.py'
+      - 'src/security_lab/contracts.py'
+      - 'src/security_lab/documents.py'
+      - 'src/security_lab/providers.py'
+      - 'src/security_lab/study.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYTHONPATH: src
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      control_hash: ${{ steps.control.outputs.sha256 }}
+      control_name: series-control-${{ github.run_id }}-${{ github.run_attempt }}
+      artifact_ids: >-
+        ${{ format('{0},{1},{2},{3},{4},{5},{6}',
+            steps.started.outputs.artifact-id,
+            steps.reserved1.outputs.artifact-id, steps.receipt1.outputs.artifact-id,
+            steps.reserved2.outputs.artifact-id, steps.receipt2.outputs.artifact-id,
+            steps.reserved3.outputs.artifact-id, steps.sent3.outputs.artifact-id) }}
+      checksums: >-
+        ${{ format('{0},{1},{2},{3},{4},{5},{6}',
+            steps.started.outputs.sha256,
+            steps.reserved1.outputs.sha256, steps.receipt1.outputs.sha256,
+            steps.reserved2.outputs.sha256, steps.receipt2.outputs.sha256,
+            steps.reserved3.outputs.sha256, steps.sent3.outputs.sha256) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Interrupt the five single-request controls
+        id: control
+        run: |
+          python -B -S -m analysis.recovery_drill run --directory "$RUNNER_TEMP/controls" \
+            --backup "$RUNNER_TEMP/control-backup" > "$RUNNER_TEMP/control.json"
+          sha=$(python -I -S -c 'import json, sys; print(json.load(sys.stdin)["index_sha256"])' < "$RUNNER_TEMP/control.json")
+          [[ "$sha" =~ ^[0-9a-f]{64}$ ]]
+          printf 'sha256=%s\n' "$sha" >> "$GITHUB_OUTPUT"
+          printf 'Control index SHA-256 %s\n' "$sha"
+      - name: Preserve the five synthetic controls
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: series-control-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/control-backup/recovery.json
+            ${{ runner.temp }}/control-backup/started.json
+            ${{ runner.temp }}/control-backup/reserved.json
+            ${{ runner.temp }}/control-backup/sent.json
+            ${{ runner.temp }}/control-backup/settled.json
+            ${{ runner.temp }}/control-backup/receipt.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Start the synthetic series with its own controller
+        run: |
+          python -B -S -m analysis.series_drill run --root "$RUNNER_TEMP/series" \
+            </dev/null >"$RUNNER_TEMP/series.log" 2>&1 &
+      - id: started
+        uses: ./.github/actions/series-checkpoint
+        with:
+          stage: started
+      - id: reserved1
+        uses: ./.github/actions/series-checkpoint
+        with:
+          stage: reserved-1
+      - id: receipt1
+        uses: ./.github/actions/series-checkpoint
+        with:
+          stage: receipt-1
+      - id: reserved2
+        uses: ./.github/actions/series-checkpoint
+        with:
+          stage: reserved-2
+      - id: receipt2
+        uses: ./.github/actions/series-checkpoint
+        with:
+          stage: receipt-2
+      - id: reserved3
+        uses: ./.github/actions/series-checkpoint
+        with:
+          stage: reserved-3
+      - id: sent3
+        uses: ./.github/actions/series-checkpoint
+        with:
+          stage: sent-3
+
+  restore:
+    needs: capture
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      CONTROL_NAME: ${{ needs.capture.outputs.control_name }}
+      CONTROL_HASH: ${{ needs.capture.outputs.control_hash }}
+      ARTIFACT_IDS: ${{ needs.capture.outputs.artifact_ids }}
+      CHECKSUMS: ${{ needs.capture.outputs.checksums }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Require seven distinct artifact IDs and detached checksums before download
+        run: |
+          python -I -S - <<'PY'
+          import os
+          import re
+
+          if not re.fullmatch("series-control-[0-9]+-[0-9]+", os.environ["CONTROL_NAME"]):
+              raise SystemExit("Missing control archive name")
+          if not re.fullmatch("[0-9a-f]{64}", os.environ["CONTROL_HASH"]):
+              raise SystemExit("Missing control index digest")
+          ids = os.environ["ARTIFACT_IDS"].split(",")
+          hashes = os.environ["CHECKSUMS"].split(",")
+          if not len(ids) == len(set(ids)) == len(hashes) == len(set(hashes)) == 7:
+              raise SystemExit("Missing or repeated checkpoint reference")
+          if not all(re.fullmatch("[1-9][0-9]{0,15}", item) and int(item) < 2**53 for item in ids):
+              raise SystemExit("Invalid artifact ID")
+          if not all(re.fullmatch("[0-9a-f]{64}", item) for item in hashes):
+              raise SystemExit("Invalid checkpoint checksum")
+          PY
+      - name: Retrieve the seven acknowledged snapshots from this run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.capture.outputs.artifact_ids }}
+          merge-multiple: true
+          digest-mismatch: error
+          path: ${{ runner.temp }}/backup
+      - name: Verify the full booking history on a fresh runner
+        run: |
+          python -B -S -m analysis.series_drill verify --backup "$RUNNER_TEMP/backup" \
+            --directory "$RUNNER_TEMP/restored" --checksums "$CHECKSUMS"
+      - name: Download the single-request controls separately
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.capture.outputs.control_name }}
+          digest-mismatch: error
+          path: ${{ runner.temp }}/control-backup
+      - name: Verify the five single-request controls without a worker
+        run: |
+          python -B -S -m analysis.recovery_drill verify --backup "$RUNNER_TEMP/control-backup" \
+            --directory "$RUNNER_TEMP/control-restored" --index-sha256 "$CONTROL_HASH"

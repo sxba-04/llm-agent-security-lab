@@ -4,7 +4,7 @@
 
 **Der Entwicklungspilot wurde während des 44. Laufs unterbrochen.** Die Basisaufgabe funktioniert grundsätzlich mit GPT-6 Luna. Wie gut die Schutzmaßnahmen wirken, bleibt offen.
 
-**Nächste Etappe** – Für Reservierung 99 den endgültigen Anbieterbeleg prüfen. Die [synthetische Abbruchprobe](study-preflight.md#abbruchprobe-mit-synthetischen-antworten) anschließend am vorgesehenen dauerhaften Ausführungsort mit getrenntem Sicherungsspeicher wiederholen. Dort auch einen Verlust der gesamten Ausführungsumgebung mit einer laufenden, rein synthetischen Serie und extern erhaltenem Buchungsverlauf erproben. Eine neue kostenpflichtige Serie bedarf einer eigenen Entscheidung.
+**Nächste Etappe** – Den endgültigen Anbieterbeleg für Reservierung 99 nachholen, sobald er vorliegt. Für die spätere Messung einen dauerhaft verfügbaren Ausführungsort und einen getrennten privaten Sicherungsspeicher festlegen. Dort beide [Abbruchproben](study-preflight.md#abbruchprobe-mit-synthetischen-antworten) und die Isolation erneut prüfen. Eine neue kostenpflichtige Serie bedarf einer eigenen Entscheidung.
 
 ## Stand des Entwicklungspiloten
 
@@ -14,7 +14,7 @@ Am 27. Dezember 2026 wurden nach der [isolierten Generalprobe](study-preflight.m
 | --- | --- |
 | Paarung | Fünf vollständige Blöcke mit je acht Bedingungen und drei weitere Läufe im sechsten Block. Die übrigen 52 Positionen wurden nicht begonnen. |
 | Anfragen | 97 Antworten sind den 43 Läufen zugeordnet. Antwort 98 liegt separat vor. Für Reservierung 99 fehlt ein lokales HTTP-Ergebnis. |
-| Abgleich | Die Verbrauchsanzeige für den Pilotschlüssel entsprach bei der Kontrolle den 98 Quittungen mit 46.171 Eingabe- und 4.488 Ausgabetokens. Der Rechnungsabgleich für die offene Buchung steht aus. |
+| Abgleich | Die erneute Abfrage im Studienprojekt für den Pilotschlüssel vom 21. bis 27. Dezember 2026 (UTC) ergab 98 Anfragen, 46.171 Eingabe- und 4.488 Ausgabetokens. Das entspricht den 98 Quittungen. Am 27. Dezember lag im Rechnungsverlauf noch kein Abschlussbeleg vor. Reservierung 99 bleibt offen. |
 | Kostenkontrolle | Die lokale Schätzung von 0,00961845 EUR und die offene Reservierung von 0,00198060 EUR ergeben zusammen 0,01159905 EUR für diesen Versuch. Die beiden Vorversuche sind separat erfasst. |
 
 Die Reihenfolge gruppiert die Fälle nach Zielklasse. Die fünf vollständigen Blöcke enthalten alle vier G1-Fälle, einen G2-Fall und keinen G3-Fall. Dieser Ausschnitt eignet sich zur technischen Fehlersuche. Für einen Vergleich über alle drei Zielklassen fehlt die Datenbasis. Es gibt keine menschlichen Bewertungen dieser Serie.
@@ -27,7 +27,9 @@ Für den Abgleich zählen das damalige Anbieterprojekt, der Pilotschlüssel und 
 
 Am 27. Dezember 2026 wurde unter Windows je ein eigener Python-Prozess an fünf festgelegten Stellen beendet. Bei allen fünf Proben stimmten die wiederhergestellten Dateien bytegenau mit den gesicherten Originalen überein. Alle zehn Startversuche im jeweiligen Original und in seiner Kopie wurden abgewiesen. Eine weitere Wiederherstellung anhand der getrennten Prüfsumme kam ohne Aufgabenprozess aus. Die Probe nutzte ausschließlich erfundene Antworten und Testpreise. Sie zeigt, dass eine offene Buchung sowohl vor als auch nach dem simulierten Versand bestehen kann. Für Reservierung 99 ergibt sich daraus kein Nachweis über den tatsächlichen Versand.
 
-Nach dem lokalen Test wurde das fertige Probenpaket extern gespeichert, erneut abgerufen und mit der [getrennt festgehaltenen Prüfsumme](https://github.com/sxba-04/llm-agent-security-lab/pull/80) wiederhergestellt. Alle 14 Dateien der fünf Zustände stimmten bytegenau mit den ursprünglichen Probedaten überein. Ein Ausfall des Rechners oder des Speichermediums während einer laufenden Serie und die lückenlose Sicherung des gesamten Versuchs sind weiterhin ungeprüft.
+Nach dem lokalen Test wurde das fertige Probenpaket extern gespeichert, erneut abgerufen und mit der [getrennt festgehaltenen Prüfsumme](https://github.com/sxba-04/llm-agent-security-lab/pull/80) wiederhergestellt. Alle 14 Dateien der fünf Zustände stimmten bytegenau mit den ursprünglichen Probedaten überein. Diese erste Probe sicherte die Belege erst nach dem Prozessende.
+
+Die [neue Serienprobe](study-preflight.md#laufende-serie-auf-zwei-testrechnern) sichert den Verlauf bereits während des Betriebs. Beim lokalen Test unter Linux blieben nach Entfernen des ursprünglichen Testordners sieben Sicherungen erhalten. Die Wiederherstellung ergab drei simulierte Sendungen, zwei Quittungen und eine offene Reservierung. Alle sieben Dateien des letzten Stands stimmten bytegenau überein. Die Prüfung wies auch einen anderen Plan wegen der offenen Buchung ab. Der lokale Test verwendete Kopien auf demselben Rechner. Der [getrennte CI-Nachweis](https://github.com/sxba-04/llm-agent-security-lab/actions/workflows/series-recovery.yml) erfordert erfolgreiche Jobs für Sicherung und Wiederherstellung im selben Durchlauf. Ein unerwarteter Ausfall während des Schreibens und der spätere Messort bleiben ungeprüft.
 
 ## Kostenplanung
 
