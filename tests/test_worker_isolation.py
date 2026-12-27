@@ -15,6 +15,8 @@ import tempfile
 import unittest
 from unittest.mock import MagicMock, patch
 
+from tests.namespace_prerequisite import require_worker_namespaces
+
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "check_worker_isolation.py"
 SPEC = importlib.util.spec_from_file_location("worker_isolation", SCRIPT)
@@ -283,6 +285,38 @@ class PreflightTests(unittest.TestCase):
             worker.kill.assert_called_once()
 
 
+class NamespacePrerequisiteTests(unittest.TestCase):
+    def test_only_a_confirmed_launcher_denial_skips(self):
+        denied = "unshare: write failed /proc/self/uid_map: Operation not permitted"
+        with patch("tests.namespace_prerequisite.os.access", return_value=True), \
+                patch("tests.namespace_prerequisite.subprocess.run") as run:
+            run.return_value = subprocess.CompletedProcess([], 0, stderr="")
+            require_worker_namespaces()
+            run.assert_called_once_with(
+                [probe.UNSHARE, "--user", "--map-root-user", "--net", "--", "/usr/bin/true"],
+                stdin=subprocess.DEVNULL, env={"LC_ALL": "C"}, capture_output=True, text=True, timeout=5,
+            )
+            for refusal in (denied, denied.replace("uid_map", "gid_map"), "unshare: unshare failed: Operation not permitted"):
+                run.return_value = subprocess.CompletedProcess([], 1, stderr=refusal + "\n")
+                with self.subTest(refusal=refusal), self.assertRaisesRegex(unittest.SkipTest, "independently denied"):
+                    require_worker_namespaces()
+            for code, reason in [(1, "Broken pipe"), (1, "unshare: launch failed"),
+                                 (1, "unshare: failed to execute /usr/bin/true: Operation not permitted"), (2, denied), (1, denied + "\n" + denied)]:
+                with self.subTest(code=code, reason=reason), self.assertRaises(RuntimeError):
+                    run.return_value = subprocess.CompletedProcess([], code, stderr=reason)
+                    require_worker_namespaces()
+            run.side_effect = subprocess.TimeoutExpired("unshare", 5)
+            with self.assertRaises(subprocess.TimeoutExpired):
+                require_worker_namespaces()
+
+    def test_missing_tools_skip_before_launch(self):
+        with patch("tests.namespace_prerequisite.os.access", return_value=False), \
+                patch("tests.namespace_prerequisite.subprocess.run") as run:
+            with self.assertRaisesRegex(unittest.SkipTest, "runtime tools unavailable"):
+                require_worker_namespaces()
+            run.assert_not_called()
+
+
 class ProbeOutcomeTests(unittest.TestCase):
     def test_cli_rejects_arguments_and_fingerprints_source_before_launch(self):
         with patch.object(probe, "run_probe") as run:
@@ -369,6 +403,7 @@ class ProbeOutcomeTests(unittest.TestCase):
     def test_real_cli_worker_observations_when_linux_allows_namespace_creation(self):
         if os.path.lexists("/fixture"):
             self.skipTest("Reserved fixture path already exists on the host")
+        require_worker_namespaces()
         env = {"LC_ALL": "C"}
         output = io.StringIO()
         with (
@@ -379,16 +414,6 @@ class ProbeOutcomeTests(unittest.TestCase):
         ):
             runpy.run_path(str(SCRIPT), run_name="__main__")
         report = json.loads(output.getvalue())
-        if (exited.exception.code, report["status"]) == (2, "inconclusive"):
-            missing = [path for path in (probe.BWRAP, probe.UNSHARE, probe.RUNTIME, "/usr/bin/ldd")
-                       if not os.access(path, os.X_OK)]
-            if missing:
-                self.skipTest(f"Fixed Linux runtime tools unavailable: {missing}; {report['reason']}")
-            prerequisite = subprocess.run(
-                [probe.UNSHARE, "--user", "--map-root-user", "--net", "--mount", "--pid", "--fork", "--", "/usr/bin/true"],
-                env=env, capture_output=True, text=True, timeout=5)
-            if prerequisite.returncode and "Operation not permitted" in prerequisite.stderr and "permitted" in report["reason"]:
-                self.skipTest("Host policy independently denied namespace creation: " + prerequisite.stderr.strip())
         self.assertEqual((exited.exception.code, report["status"]), (0, "passed"), report)
         self.assertIs(report["preflight_passed"], True)
         self.assertEqual(len(report["checks"]), 14)

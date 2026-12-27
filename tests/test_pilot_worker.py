@@ -2,7 +2,6 @@
 from dataclasses import asdict
 import io
 import json
-import os
 from pathlib import Path
 import platform
 import tempfile
@@ -16,6 +15,7 @@ from security_lab import pilot_worker as worker, study
 from security_lab.batch import digest, load_results, write_json_new
 from security_lab.contracts import BudgetExceeded, ModelError, ModelReply, ReceivedResponseError, ToolCall
 from security_lab.core import SYSTEM_PROMPT, TOOLS
+from tests.namespace_prerequisite import require_worker_namespaces
 
 REQUEST = {"kind": "request", "messages": [{"role": "system", "content": SYSTEM_PROMPT + "\nTrusted session: {}"}],
            "tools": TOOLS}
@@ -168,9 +168,7 @@ class PilotWorkerTests(unittest.TestCase):
 
     @unittest.skipUnless(platform.system() == "Linux", "Requires Linux namespaces")
     def test_real_worker_with_disposable_fake_parent(self):
-        if any(not os.access(path, os.X_OK) for path in (isolation.UNSHARE, isolation.BWRAP, isolation.RUNTIME,
-                                                          "/usr/bin/ldd")):
-            self.skipTest("Namespace tools unavailable")
+        require_worker_namespaces()
         events = []
 
         def release(report):
@@ -189,12 +187,7 @@ class PilotWorkerTests(unittest.TestCase):
             self.assertEqual(record["final_text"], REPLY["reply"]["text"])
             return {"accepted": True}
 
-        try:
-            result = isolation.run_probe(pilot_dir=self.root, before_start=release, exchange=exchange)
-        except ValueError as error:
-            if not events and "Operation not permitted" in str(error):
-                self.skipTest("Namespace creation blocked by host policy")
-            raise
+        result = isolation.run_probe(pilot_dir=self.root, before_start=release, exchange=exchange)
         self.assertEqual(result["status"], "passed")
         self.assertEqual(events, ["released"] + ["request", "record"] * 96)
         self.assertEqual(len(load_results(self.output)), 96)

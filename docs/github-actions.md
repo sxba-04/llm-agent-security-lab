@@ -20,6 +20,8 @@ Die Anwendung läuft dort bereits für Tests: Ein Python-Prozess startet FastAPI
 
 Erwartung: Alle vier Jobs enden erfolgreich. Die Jobzusammenfassungen nennen die tatsächlich gemeldeten Teilergebnisse (`success`, `failure` oder `skipped`). Übersprungene oder fehlgeschlagene Schritte sind keine bestandenen Prüfungen. Die Mock-Zusammenfassung nennt die geplanten und abgeschlossenen Läufe und weist ausdrücklich auf rein technische Ergebnisse hin.
 
+Die beiden Linux-Integrationstests für die [Aufgabenisolation](../scripts/check_worker_isolation.py) prüfen vor dem Start, ob die festen Werkzeuge vorhanden sind und der Host die benötigten Benutzer- und Netzwerk-Namensräume zulässt. Ein eigener Aufruf von `unshare` mit `/usr/bin/true` trennt eine ausdrückliche Verweigerung durch den Host vom vorzeitigen Schließen der Eingabepipe. Fehlende Werkzeuge und eine bestätigte Verweigerung werden als Auslassung ausgewiesen. Unerwartete Startfehler, Zeitüberschreitungen und ein Abbruch der anschließenden Isolation bleiben Fehler. Die CI ersetzt die Abnahme am Messort nicht.
+
 Der Workflow startet bei Pull Requests, bei Änderungen auf `main` und auf ausdrücklichen manuellen Start. Ein neuer Stand desselben PRs beendet einen noch laufenden älteren CI-Durchlauf. Es werden keine identischen zusätzlichen Feature-Branch-Push-Prüfungen gestartet. Codex- und Copilot-Reviews bleiben eigenständige Prüfungen; eine grüne CI ersetzt sie nicht.
 
 Den kompletten Prüfstand manuell starten: **Actions → Offline tests → Run workflow → Branch auswählen → Run workflow**. Für den gemeinsamen freigegebenen Stand `main` auswählen. Der Button ist verfügbar, wenn der Workflow auf dem Standardbranch liegt und der angemeldete Account Schreibrechte besitzt.
