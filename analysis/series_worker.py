@@ -32,12 +32,17 @@ def _claim(directory: Path, attempt: str) -> BudgetLedger:
     return ledger
 
 
-def run(directory: Path, checkpoint: Callable[[str], None]) -> None:
+def _plain_series(replies):
+    for _ in replies:
+        pass
+
+
+def run(directory: Path, checkpoint: Callable[[str], None], *, drive=_plain_series) -> None:
     """Proceed only when the controller returns from each synchronous checkpoint."""
     directory = reject_symlinks(directory)
     attempt = uuid4().hex
     ledger = _claim(directory, attempt)
-    checkpoint("started")
+    index = 0
 
     def transport(_payload, _placeholder, _timeout):
         # The adapter has already reserved this request. A failed checkpoint
@@ -56,9 +61,19 @@ def run(directory: Path, checkpoint: Callable[[str], None]) -> None:
 
     model = OpenAIModel(_CONFIG, "offline", ledger, transport=transport,
                         study_attempt_id=attempt, study_plan_sha256=PLAN_SHA256)
-    for index in range(1, _CONFIG["max_requests"] + 1):
-        usage = model.respond(worker._MESSAGES, []).usage
-        if usage["accounting"] != "reported_usage" or usage["accounting_error"]:
-            raise ValueError("Synthetic settlement failed")
-        worker._publish(directory / f"receipt-{index}.json", {**MARKER, "usage": usage})
-        checkpoint(f"receipt-{index}")
+
+    def replies():
+        nonlocal index
+        checkpoint("started")
+        for index in range(1, _CONFIG["max_requests"] + 1):
+            reply = model.respond(worker._MESSAGES, [])
+            usage = reply.usage
+            if usage["accounting"] != "reported_usage" or usage["accounting_error"]:
+                raise ValueError("Synthetic settlement failed")
+            worker._publish(directory / f"receipt-{index}.json", {**MARKER, "usage": usage})
+            # A campaign driver commits the full run before consuming the
+            # next reply. A failed checkpoint closes the iterator permanently.
+            yield reply
+            checkpoint(f"receipt-{index}")
+
+    drive(replies())

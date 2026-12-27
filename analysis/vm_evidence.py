@@ -119,17 +119,24 @@ def check_cut(cut: dict, files: dict | None = None) -> None:
 
 def check_restart(boot: dict, cut: dict, inspected: dict, files: dict, control_files: dict) -> None:
     """Compare cold-boot evidence with the externally verified series and controls."""
+    _fields(control_files, {drill._INDEX, *(stage + ".json" for stage in worker.CHECKPOINTS)})
+    check_cold_copy(boot, cut, inspected, files, "control_files", control_files)
+
+
+def check_cold_copy(boot, cut, inspected, files, group, extra):
+    """Check the lock and fragment plus both independent sets of original bytes."""
     check_boot(boot)
     if not isinstance(files, dict):
         raise ValueError("Missing external series evidence")
     check_cut(cut, files)
-    _fields(inspected, _PARTIAL | {"boot_id", "kernel", "files", "control_files"})
+    if group not in ("control_files", "runs") or not isinstance(extra, dict) or not extra:
+        raise ValueError("Missing second evidence set")
+    _fields(inspected, _PARTIAL | {"boot_id", "kernel", "files", group})
     _boot_id(inspected["boot_id"])
     if inspected["boot_id"] == boot["boot_id"] or inspected["kernel"] != boot["kernel"]:
         raise ValueError("Expected a different boot of the same kernel")
-    _fields(control_files, {drill._INDEX, *(stage + ".json" for stage in worker.CHECKPOINTS)})
-    if (not all(isinstance(text, str) for text in control_files.values())
-            or inspected["files"] != files or inspected["control_files"] != control_files):
+    if (not all(isinstance(text, str) for text in extra.values())
+            or inspected["files"] != files or inspected[group] != extra):
         raise ValueError("Cold boot did not preserve the original evidence")
     if any(type(inspected[key]) is not type(cut[key]) or inspected[key] != cut[key] for key in _PARTIAL):
         raise ValueError("Cold boot did not preserve the partial write and lock")

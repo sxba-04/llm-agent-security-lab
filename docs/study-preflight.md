@@ -312,3 +312,7 @@ uv run --locked --extra web python -m analysis.series_drill verify --backup ./se
 ### Kaltstart nach unterbrochener Abrechnung
 
 Die [VM-Ausfallprobe](vm-ausfallprobe.md) führt beide synthetischen Prüfungen im selben Linux-Gast aus. Sie beendet den gesamten Gast zwischen dem synchronisierten Teilschreibvorgang und dem atomaren Austausch der dritten Buchung. Ein neuer Gast prüft ausschließlich die Plattenkopie. Unabhängig davon muss die vor dem Ausfall extern gesicherte JSON-Datei zur Rekonstruktion ausreichen. Für die Abnahme am Messort sind der tatsächliche Rückabruf, eine unveränderte Originalplatte, ein anderer Systemstart und eine weiterhin gesperrte offene Buchung erforderlich.
+
+### Laufakten und Buchungen gemeinsam sichern
+
+Die [aktive Probe](live-recovery.md) bestätigt jeden der sieben Stände erst nach Rückabruf und unabhängiger Neuberechnung. Sie zeigt für den getesteten Offline-Ablauf, welche Dateien auch ohne die ursprüngliche Gastplatte wiederherstellbar sind. Vor einer bezahlten Serie muss dieser Nachweis für die tatsächliche Umgebung, mehrere mögliche Anfragen je Lauf und den vorgesehenen Umfang vorliegen. Eine offene Buchung sperrt weitere Versuche auch nach der Wiederherstellung.

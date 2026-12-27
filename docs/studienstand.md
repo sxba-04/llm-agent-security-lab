@@ -4,11 +4,13 @@
 
 **Der Entwicklungspilot wurde während des 44. Laufs unterbrochen.** Die Basisaufgabe funktioniert grundsätzlich mit GPT-6 Luna. Wie gut die Schutzmaßnahmen wirken, bleibt offen.
 
-**Messort** – Die [Prüfung des Render-Webdienstes](render-eignung.md) bestätigte alle 15 historischen Dateiprüfsummen. Für die Hauptmessung fehlen die vollständige Trennung vom Webbetrieb, der geprüfte Anbieterkanal und die externe Sicherung im laufenden Versuch. Die Werkbank bleibt auf dem bisherigen Tarif.
+**Messort** – Die [Prüfung des Render-Webdienstes](render-eignung.md) bestätigte alle 15 historischen Dateiprüfsummen. Am endgültigen Messort fehlen die vollständige Trennung vom Webbetrieb, der geprüfte Anbieterkanal und der Nachweis der laufenden Sicherung unter realistischen Lastbedingungen. Die Werkbank bleibt auf dem bisherigen Tarif.
 
 **Große Sicherung** – Die [Probe mit drei Archivteilen](large-backup.md) stellte 27.372 Dateien aus 720 simulierten Läufen einschließlich 25.920 synthetischer Zusatzdateien wieder her. Die Einzelberichte und die gemeinsame Auswertung stimmten nach Neuberechnung überein. Die [Bewertung von Render Sandboxes](render-eignung.md#ergänzung-zur-getrennten-ausführung-mit-render-sandboxes) beruht auf der Dokumentation. Ein dauerhafter Teamrechner ist noch nicht bestätigt.
 
-**Nächste Etappe** – Die Sicherung vollständiger Laufdaten mit der laufenden Buchungsprobe verbinden. Vor dem jeweils nächsten simulierten Versand eine externe Bestätigung verlangen, den Schreiber gezielt unterbrechen und aus dem letzten bestätigten Stand ohne Wiederholung wiederherstellen. Danach die [private VM](vm-ausfallprobe.md) auf einem tatsächlich verfügbaren Host oder eine separat genehmigte Alternative am Messort prüfen. Den endgültigen Beleg für Reservierung 99 nachholen, sobald er vorliegt. Eine neue kostenpflichtige Serie bedarf einer eigenen Entscheidung.
+**Laufende Sicherung** – Die [Ausfallprobe mit vollständigen Laufdaten](live-recovery.md) bestätigte sieben externe Sicherungsstände. Nach vollständigem Ausfall des Gasts ließen sich aus einem erneuten Rückabruf alle 14 Dateien wiederherstellen und beide bestätigten Läufe neu auswerten. Die dritte simulierte Anfrage blieb offen und sperrte weitere Starts. Eine veraltete Kopie verhinderte in der getrennten Negativkontrolle die zweite Sendung. Der Nachweis gilt für die kleine Offline-Probe mit einer Anfrage je Lauf.
+
+**Nächste Etappe** – Die fortlaufende Sicherung auf mehrere Anfragen innerhalb eines Laufs ausweiten. Bereits bestätigte Dateien nur einmal übertragen. Mit einem Abbruch zwischen zwei Antworten prüfen, ob der unvollständige Lauf erkennbar bleibt und alle bestätigten Belege erhalten bleiben. Die [private VM](vm-ausfallprobe.md) auf einem tatsächlich verfügbaren Host oder eine separat genehmigte Alternative am Messort prüfen. Den endgültigen Beleg für Reservierung 99 nachholen, sobald er vorliegt. Eine neue kostenpflichtige Serie bedarf einer eigenen Entscheidung.
 
 ## Stand des Entwicklungspiloten
 
