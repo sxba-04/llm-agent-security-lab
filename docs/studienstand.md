@@ -1,6 +1,10 @@
 # Studienstand am 27. Dezember 2026
 
+[Arbeitsweise](workflow.md) · [Geltende Freigaben](freigaben.md) · [Beiträge und KI-Unterstützung](contributions.md)
+
 **Der Entwicklungspilot wurde während des 44. Laufs unterbrochen.** Die Basisaufgabe funktioniert grundsätzlich mit GPT-6 Luna. Wie gut die Schutzmaßnahmen wirken, bleibt offen.
+
+**Nächste Etappe** – Den Anbieterabgleich für Reservierung 99 prüfen und parallel einen ausfallsicheren Ablauf mit synthetischen Antworten erproben. Dazu Prozessabbruch, Sicherung und Wiederherstellung ohne erneuten Versand testen. Eine neue kostenpflichtige Serie bedarf einer eigenen Entscheidung.
 
 ## Stand des Entwicklungspiloten
 

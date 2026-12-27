@@ -23,7 +23,7 @@ Credits sind Abrechnungseinheiten; Tokens sind verarbeitete Informationseinheite
 | Reviews für beide Autoren | **All PRs** erwägen, wenn der zahlende Account die Prüfungen auch für Jonahs PRs übernehmen soll. |
 | Copilot-Aufwand | **Balanced** beibehalten; eine ausgeschöpfte Quote nicht durch wiederholte identische Anforderungen belasten. |
 
-Die wichtigsten dauerhaften Review-Regeln stehen in `AGENTS.md` unter **Code Review Rules**. Die root `SECURITY.md` beschreibt Sicherheitsmaßstab und Grenzen; das Threat Model beschreibt die konkreten Datenübergänge. Diese Dateien ersetzen keine Tests oder abgeschlossenen Reviews.
+Die [Projektregeln](../AGENTS.md) und der [Arbeitsablauf](workflow.md) legen die technischen Merge-Kriterien fest. Die [Freigaben](freigaben.md) begrenzen den Auftrag. [SECURITY.md](../SECURITY.md) beschreibt den Sicherheitsmaßstab, das [Bedrohungsmodell](threat-model.md) die konkreten Datenübergänge.
 
 ## Repository-Regeln
 

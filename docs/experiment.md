@@ -9,7 +9,7 @@ Der bestätigte Untersuchungsumfang vergleicht Inhaltsfilter F, Autorisierung P 
 | Fälle | Zwölf Entwicklungspaare | 30 separat erstellte Fallpaare |
 | Quellversionen | Sauber und manipuliert | Sauber und manipuliert |
 | Varianten | B, F, P, FP | B, F, P, FP |
-| Modell | Testmodell für technische Prüfungen, GPT-6 Luna für zwei saubere Vorversuche | Ein vorab festgelegter Modellstand |
+| Modell | Testmodell für technische Prüfungen, GPT-6 Luna für zwei saubere Vorversuche und den [unterbrochenen Entwicklungspiloten](studienstand.md) | Ein vorab festgelegter Modellstand |
 | Wiederholungen | Technische Prüfung nach Bedarf | Vorläufig drei |
 | Aussage | Funktionsfähigkeit des Instruments | Empirischer Vergleich im festgelegten Umfang |
 

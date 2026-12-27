@@ -14,7 +14,8 @@ und Zusammenarbeit. Sie sind keine empirische Bewertung der LLM-Abwehrmaßnahmen
 | Dependabot | Wöchentliche Versions-PRs für uv, npm und Actions; gesonderte Sicherheitsupdates | Kein automatisches Mergen |
 | Dependency review | Neu eingeführte bekannte Schwachstellen in Abhängigkeiten prüfen | Erkennt keine unbekannten Schwachstellen; nutzt GitHubs Dependency-Graph |
 | Secret Protection | Unterstützte Geheimnismuster erkennen und Pushes blockieren | Kein Nachweis, dass beliebige sensible Daten erkannt werden |
-| Codex, Copilot, Gitar | Ergänzende PR-Reviews im bereits verbundenen Setup | Quotenfehler sind nicht bestanden; Befunde benötigen Gegenprüfung |
+| Codex | Code- und Security-Review für den aktuellen PR-Stand | Zusätzlich ist eine unabhängige technische Gegenprüfung erforderlich. |
+| Copilot, Gitar | Ergänzende Reviews gemäß [Arbeitsablauf](workflow.md) | Ausgefallene Prüfungen und genehmigte Ausnahmen getrennt dokumentieren. |
 
 Codecov wird zunächst nicht zusätzlich angeschlossen: CI-Artefakte und Sonar
 decken die gewünschte gemeinsame Coverage-Auswertung ab. Ein weiterer Dienst ist

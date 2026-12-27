@@ -116,3 +116,9 @@ wurden getrennt ausgeführt. Die Freigaben galten jeweils nur für diesen
 Umfang. Die [Ergebnisse und Aussagegrenzen](comparison-readiness.md)
 dokumentieren die KI-Bewertung. Für einen weiteren Vergleich sind
 [Betrieb, Modellstand und Budget](study-preflight.md) gesondert festzulegen.
+
+## Zusammenarbeit mit Entwicklungsagenten am 27. Dezember 2026
+
+Sebastian hat die zuvor in einzelnen Projektchats vereinbarte [Arbeitsweise](workflow.md) für die weitere Zusammenarbeit bestätigt. ChatGPT und Codex übernehmen die technische Umsetzung einschließlich fachlich begründeter Vorschläge, Tests und technischer Gegenprüfung. Das Team entscheidet über wesentliche offene Fragen und verantwortet die wissenschaftliche Verwendung. Eine technische Zusammenführung dokumentiert keine menschliche Prüfung.
+
+Die [Freigaben](freigaben.md) bündeln Zweck, Geltungsbereich und Grenzen. So gelten bei einem Wechsel von Chat, Rechner oder Agent dieselben Entscheidungen. Eine Kopie der [ChatGPT-Projektanweisungen](chatgpt-projektanweisungen.txt) verweist auf den aktuellen Stand. Die Einstellungen der Konten und die Startsperren für Einmalversuche bleiben unverändert.

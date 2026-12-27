@@ -16,13 +16,14 @@ Welche entscheidenden Tests wurden durchgeführt, mit welchem Ergebnis? Mock-Pr�
 
 ## Beiträge und Gegenprüfung
 
-Eigene Arbeit, KI-Unterstützung und noch ausstehende menschliche Prüfung nachvollziehbar angeben.
+Eigene Arbeit, KI-Beiträge und offene menschliche Prüfungen unterscheiden. Bei geänderten Zuständigkeiten, Kosten oder Versuchen den betroffenen Umfang und die zugehörige Entscheidung verlinken. Keine Zugangsdaten oder privaten Belege einfügen.
 
 ## Vor dem Zusammenführen
 
 - [ ] Der hier geprüfte Commit entspricht dem aktuellen PR-Head.
 - [ ] Alle erforderlichen Windows-/Linux- und Frontend-Prüfungen sind abgeschlossen und erfolgreich.
-- [ ] Angeforderte Reviews sind am aktuellen Head abgeschlossen; ausgefallene Dienste und ausdrücklich genehmigte Ausnahmen sind nachvollziehbar dokumentiert.
+- [ ] Codex-Code- und Security-Review sowie die unabhängige technische Gegenprüfung liegen für diesen Stand vor.
+- [ ] Weitere angeforderte Reviews sind abgeschlossen oder ausdrücklich genehmigte Ausnahmen mit Ersatznachweisen sind dokumentiert.
 - [ ] Jeder Befund ist behoben und nachgeprüft oder mit konkreter Begründung eingeordnet.
-- [ ] Nach der letzten Änderung wurden betroffene Prüfungen erneut ausgeführt; Reviews gelten für diesen Stand.
+- [ ] Nach der letzten Änderung wurden betroffene Prüfungen erneut ausgeführt.
 - [ ] Fachliche Änderungen und noch offene menschliche Abnahmen sind dokumentiert.
