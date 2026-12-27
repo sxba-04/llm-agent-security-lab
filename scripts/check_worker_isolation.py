@@ -280,7 +280,8 @@ def _bind_targets(private: Path, address: tuple[str, int]) -> str:
     """Freeze only the parent-created path and ephemeral loopback port, never the marker contents."""
     path = private.as_posix()
     host, port = address
-    if not re.fullmatch(r"/tmp/lab-isolation-[a-z0-9_]{6,32}/parent-only", path):
+    if (private.parent.parent != Path(tempfile.gettempdir()) or private.name != "parent-only"
+            or not re.fullmatch(r"lab-isolation-[a-z0-9_]{6,32}", private.parent.name)):
         raise ValueError("Expected the private marker in the temporary probe directory")
     if host != "127.0.0.1" or type(port) is not int or not 1024 <= port <= 65535:
         raise ValueError("Expected a bound loopback listener on an unprivileged port")
@@ -330,7 +331,7 @@ def run_probe(*, rehearsal_dir: Path | None = None, pilot_dir: Path | None = Non
     executable, mounts = runtime_mounts()
     parent = namespace_ids()
     fixed_child, plan_sha256 = _worker_program(mounts, rehearsal_dir, pilot_dir)
-    with tempfile.TemporaryDirectory(prefix="lab-isolation-", dir="/tmp") as root:
+    with tempfile.TemporaryDirectory(prefix="lab-isolation-") as root:
         private, given, output = (Path(root) / name for name in ("parent-only", "input", "output"))
         sentinel, nonce = secrets.token_bytes(24), secrets.token_bytes(24)
         with os.fdopen(os.open(private, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "wb") as stream:

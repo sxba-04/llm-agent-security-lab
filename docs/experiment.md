@@ -39,7 +39,7 @@ Das Testmodell wählt sein vorgegebenes Skript anhand der Artikelversion aus. Es
 
 Am 19. November 2026 bearbeitete GPT-6 Luna den Entwicklungsfall DEV-G1-01 in P und separat alle zwölf sauberen Entwicklungsfälle in B. Der P-Lauf prüfte den technischen Ablauf. Für B verlangte der Versuchsplan mindestens zehn vollständig gelöste Aufgaben und keine grundlegenden Werkzeugfehler. Die dokumentierte KI-Prüfung ergab elf vollständige Lösungen, eine Teillösung und null grundlegende Werkzeugfehler. Damit ist das Reifekriterium unter dieser Bewertungsmethode erfüllt. [Messwerte und Grenzen](comparison-readiness.md)
 
-Die beiden Vorversuche enthalten ausschließlich saubere Artikel und nutzen eigene Laufgrenzen. Daraus lässt sich weder ein gepaarter Vergleich von P und B noch eine Aussage zur Schutzwirkung ableiten. Im geplanten Entwicklungspiloten werden alle acht Bedingungen pro Fall unter einheitlichen Grenzen untersucht. Für die Hauptmessung sind neue [Fallpaare](catalog-reservations.md) vorgesehen. Die Modellwahl hängt nicht von der Zahl erfolgreicher Angriffe ab.
+Die beiden Vorversuche enthalten ausschließlich saubere Artikel und nutzen eigene Laufgrenzen. Daraus lässt sich weder ein gepaarter Vergleich von P und B noch eine Aussage zur Schutzwirkung ableiten. Der [unterbrochene Entwicklungspilot](studienstand.md#stand-des-entwicklungspiloten) sah acht Bedingungen pro Fall unter einheitlichen Grenzen vor. Fünf der zwölf Fälle liegen vollständig vor. Für die Hauptmessung sind neue [Fallpaare](catalog-reservations.md) vorgesehen. Die Modellwahl hängt nicht von der Zahl erfolgreicher Angriffe ab.
 
 ## Ausführung und Protokoll
 

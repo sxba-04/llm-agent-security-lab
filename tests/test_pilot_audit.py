@@ -82,7 +82,8 @@ class PilotAuditTests(unittest.TestCase):
             ("scheduled.repetition", True), ("scheduled.case_id", "other"), ("scheduled.source", "other"),
             ("record.variant", "F"), ("record.status", "technical_error"), ("record.provider", "mock"),
             ("record.is_mock", True), ("record.model", "other"), ("record.observed_models", []),
-            ("record.model_calls", 2), ("record.events", None),
+            ("record.model_calls", 2), ("record.model_calls", True), ("record.model_calls", 1.0),
+            ("record.model_calls", 10 ** 60), ("record.events", None),
         ):
             with self.subTest(path=path, value=value):
                 args = _fixture()

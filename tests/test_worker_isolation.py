@@ -177,12 +177,14 @@ class ObservationTests(unittest.TestCase):
 
 class PreflightTests(unittest.TestCase):
     def test_only_the_private_fixture_and_bound_loopback_port_can_be_pinned(self):
-        private = Path("/tmp/lab-isolation-abc_1234/parent-only")
+        base = Path(tempfile.gettempdir())
+        private = base / "lab-isolation-abc_1234/parent-only"
         address = ("127.0.0.1", 43210)
         self.assertEqual(probe._bind_targets(private, address),
-                         "PROBE_TARGETS = ('/tmp/lab-isolation-abc_1234/parent-only', 43210)\n")
+                         f"PROBE_TARGETS = ({private.as_posix()!r}, 43210)\n")
         for path in (private.with_name("input"), private.parent / ".." / "parent-only",
-                     Path("/tmp/lab-isolation-abc'1234/parent-only"), Path("/tmp/other/parent-only")):
+                     base / "lab-isolation-abc'1234/parent-only", base / "other/parent-only",
+                     base / "nested/lab-isolation-abc_1234/parent-only"):
             with self.subTest(path=path), self.assertRaises(ValueError):
                 probe._bind_targets(path, address)
         for invalid in (("0.0.0.0", 43210), ("127.0.0.1", 0), ("127.0.0.1", 65536),
@@ -300,7 +302,7 @@ class ProbeOutcomeTests(unittest.TestCase):
         self.assertEqual((code, report["status"]), (2, "inconclusive"))
         self.assertIn("timed out", report["reason"])
 
-    @unittest.skipUnless(platform.system() == "Linux", "Harness uses Linux procfs and a disposable /tmp directory")
+    @unittest.skipUnless(platform.system() == "Linux", "Harness uses Linux procfs and a disposable temporary directory")
     def test_cli_distinguishes_missing_controls_from_observed_child_failure(self):
         good = synthetic_child()
         incomplete = synthetic_child()
@@ -360,7 +362,7 @@ class ProbeOutcomeTests(unittest.TestCase):
                     worker.kill.assert_called_once()
                     worker.stdin.write.assert_called_once_with(b"{}\n")
                     command = launcher.call_args.args[0]
-                    self.assertRegex(command[-1], r"^PROBE_TARGETS = \('/tmp/lab-isolation-[a-z0-9_]+/parent-only', 43210\)")
+                    self.assertRegex(command[-1], r"^PROBE_TARGETS = \(.+/lab-isolation-[a-z0-9_]+/parent-only., 43210\)")
                     self.assertNotIn("private synthetic marker", command[-1])
 
     @unittest.skipUnless(platform.system() == "Linux", "A real worker boundary requires Linux namespaces")

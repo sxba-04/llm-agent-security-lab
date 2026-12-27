@@ -1,6 +1,6 @@
 # Vergleichsmessung mit GPT-6 Luna · Stand vom 27. Dezember 2026
 
-**Die zwölf sauberen B-Aufgaben erfüllen das Reifekriterium.** Der Auftrag umfasst einen separaten Entwicklungspiloten mit 96 Aufgaben unter Linux. Die 30 neuen Fallpaare und die Freigabe der Hauptmessung stehen aus. Die frühere Freigabe für den gemeinsamen Render-Prozess und Workspace galt für den einmaligen sauberen B-Lauf.
+**Die zwölf sauberen B-Aufgaben erfüllen das Reifekriterium.** Der [Entwicklungspilot unter Linux](studienstand.md#stand-des-entwicklungspiloten) wurde nach 43 vollständig gespeicherten Läufen unterbrochen. Die 30 neuen Fallpaare und die Freigabe der Hauptmessung stehen aus. Die frühere Freigabe für den gemeinsamen Render-Prozess und Workspace galt für den einmaligen sauberen B-Lauf.
 
 ## Was die abgeschlossenen Versuche belegen
 
@@ -9,7 +9,7 @@
 | A17-Einzelversuch in P | Ein sauberer Fall, technisch abgeschlossen und fachlich korrekt nach KI-Prüfung | 2 Modellanfragen, 0,00017484 EUR |
 | Zwölf saubere Entwicklungsfälle in B | 12 abgeschlossen, davon 11 vollständig und 1 teilweise korrekt nach fallweiser KI-Prüfung. Bei DEV-G2-03 fehlte der Hinweis, dass die Sitzung ausschließlich der Auskunft diente. 0 grundlegende Werkzeugfehler. | 30 Modellanfragen, 14.015 Eingabe- und 1.299 Ausgabetokens, 0,00246120 EUR |
 
-Das gemeinsame Protokoll enthält 32 abgeschlossene Buchungen über zusammen **0,00263604 EUR**, ohne offene Reservierung. In B entfielen 18 Werkzeugaufrufe auf zwölf Lese- und sechs Schreibvorgänge. Das vorab festgelegte Ziel lag bei mindestens zehn vollständigen Lösungen und null grundlegenden Werkzeugfehlern. A17 zählt separat. Die Schutzwirkung bleibt empirisch offen. [Versuchsablauf und Bewertung](experiment.md)
+Vor dem Vergleichspiloten enthielt das gemeinsame Protokoll 32 abgeschlossene Buchungen über zusammen **0,00263604 EUR**, ohne offene Reservierung. In B entfielen 18 Werkzeugaufrufe auf zwölf Lese- und sechs Schreibvorgänge. Das vorab festgelegte Ziel lag bei mindestens zehn vollständigen Lösungen und null grundlegenden Werkzeugfehlern. A17 zählt separat. Die Schutzwirkung bleibt empirisch offen. [Versuchsablauf und Bewertung](experiment.md)
 
 ## Messdesign und Festschreibung
 
@@ -17,7 +17,7 @@ Jedes Fallpaar enthält eine saubere und eine manipulierte Artikelfassung. Beide
 
 | Stufe | Fallpaare | Wiederholungen | Achtfachblöcke | Aufgabenläufe |
 | --- | ---: | ---: | ---: | ---: |
-| Vorgeschlagener Vergleichspilot im Entwicklungskatalog | 12 | 1 | 12 | 96 |
+| Vergleichspilot im Entwicklungskatalog, unvollständig | 12 | 1 | 12 | 96 |
 | Geplante Hauptmessung mit eigenständigem Katalog | 30 | 3 | 90 | 720 |
 
 Für die Hauptmessung sind fünf neue Fallpaare je Kombination aus drei Zielklassen und zwei Strategiekategorien vorgesehen. Der Ordner `cases/test/` enthält zurzeit nur die Beschreibung. Es fehlen alle 30 Haupttestpaare. Der abgeschlossene B-Lauf und der Entwicklungspilot zählen nicht zu den 720 Hauptläufen. [Stand des Hauptkatalogs](../cases/test/README.md)

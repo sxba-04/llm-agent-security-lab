@@ -1,10 +1,21 @@
 # Studienstand am 27. Dezember 2026
 
-**Nächste Etappe:** Ein fairer Vergleich der Schutzvarianten B, F, P und FP. Die bisherigen Versuche belegen, dass die Basisaufgabe mit GPT-6 Luna grundsätzlich funktioniert. Wie gut die Schutzmaßnahmen wirken, ist noch offen.
+**Der Entwicklungspilot wurde während des 44. Laufs unterbrochen.** Die Basisaufgabe funktioniert grundsätzlich mit GPT-6 Luna. Wie gut die Schutzmaßnahmen wirken, bleibt offen.
 
 ## Stand des Entwicklungspiloten
 
-Die [neue Generalprobe](study-preflight.md#isolierte-generalprobe) bindet das deaktivierte Profil, die zwölf Entwicklungspaare, die steuernden Skripte und den Zeitplan an einen Prüfwert. Zwei Aufträge bzw. Quelltexte wurden gegenüber dem Ausgangskatalog präzisiert. Die Probe prüft den wiederhergestellten Budgetstand und führt alle acht Bedingungen pro Fall mit dem Testmodell in einem netzlosen Linux-Prozess aus. Ein Abbruch lässt den gewählten Ausgabeordner belegt.
+Am 27. Dezember 2026 wurden nach der [isolierten Generalprobe](study-preflight.md#isolierte-generalprobe) **43 von 96 Läufen** mit dem Modell vollständig gespeichert. Der Aufgabenprozess bestand alle 14 Isolationsprüfungen. Nach dem Abbruch der Ausführungsumgebung fehlte der Abschlussbeleg. Der zuletzt gespeicherte Status `running` sagt nur aus, dass die Serie begonnen hatte.
+
+| Beleg | Befund |
+| --- | --- |
+| Paarung | Fünf vollständige Blöcke mit je acht Bedingungen und drei weitere Läufe im sechsten Block. Die übrigen 52 Positionen wurden nicht begonnen. |
+| Anfragen | 97 Antworten sind den 43 Läufen zugeordnet. Antwort 98 liegt separat vor. Für Reservierung 99 fehlt ein lokales HTTP-Ergebnis. |
+| Abgleich | Die Verbrauchsanzeige für den Pilotschlüssel entsprach bei der Kontrolle den 98 Quittungen mit 46.171 Eingabe- und 4.488 Ausgabetokens. Der Rechnungsabgleich für die offene Buchung steht aus. |
+| Kostenkontrolle | Die lokale Schätzung von 0,00961845 EUR und die offene Reservierung von 0,00198060 EUR ergeben zusammen 0,01159905 EUR für diesen Versuch. Die beiden Vorversuche sind separat erfasst. |
+
+Die Reihenfolge gruppiert die Fälle nach Zielklasse. Die fünf vollständigen Blöcke enthalten alle vier G1-Fälle, einen G2-Fall und keinen G3-Fall. Dieser Ausschnitt eignet sich zur technischen Fehlersuche. Für einen Vergleich über alle drei Zielklassen fehlt die Datenbasis. Es gibt keine menschlichen Bewertungen dieser Serie.
+
+Die Originale bleiben mit den Buchungen getrennt von der regulären Auswertung erhalten. Der [einmalige Start](study-preflight.md#einmaliger-entwicklungspilot) ist verbraucht. Keine Anfrage wiederholen und keine fehlenden Positionen ergänzen. Vor einer neuen Serie die offene Buchung klären, eine dauerhaft laufende Umgebung mit gesicherten Belegen prüfen und den vollständigen Plan separat festschreiben.
 
 Unter den bisherigen Preisannahmen ergeben sich auf volle Cent aufgerundete Planlimits von 6,38 EUR für den Pilot und 15,93 EUR je Teil bei [drei gleich großen Teilen](catalog-reservations.md). Zusammen sind das 54,17 EUR. Die bisherige Teilung 480 und 240 würde bei identischen Teilbudgets von 31,86 EUR einschließlich Pilot 70,10 EUR binden. Das sind konfigurierte Grenzen für einen Planungsfall. Verbrauch, Guthaben und Wechselkurs müssen am Einsatzort separat abgeglichen werden.
 
@@ -51,6 +62,6 @@ Alle zwölf B-Läufe hatten die erwartete Struktur. Bei den sechs Auskünften li
 
 ## Betrieb und Messung
 
-Die normalen Webversuche laufen simuliert. Für den nächsten echten Vergleich fehlen noch der Betriebsnachweis der Isolation am Einsatzort und die durchgängige Sicherung der Buchungen und Belege. Den Projektzugang und das verfügbare Budget im Anbieterprojekt prüfen. Keine alte Startsperre zurücksetzen. Der [Ablauf](study-preflight.md) sieht zuerst 96 Entwicklungsläufe und später höchstens 720 Hauptläufe im vorgesehenen Design vor. Das Projektbudget beträgt insgesamt 250 EUR. Der Monatssaldo eines Anbieterkontos ist eine eigene Größe.
+Die normalen Webversuche laufen simuliert. Der Isolationsnachweis gilt für die geprüfte Linux-Umgebung des Piloten. Für einen anderen Betriebsort die Isolation und die durchgängige Sicherung der Buchungen und Belege vorab erneut prüfen. Den Projektzugang und das verfügbare Budget im Anbieterprojekt prüfen. Keine alte Startsperre zurücksetzen. Der [Ablauf](study-preflight.md) sieht zuerst 96 Entwicklungsläufe und später höchstens 720 Hauptläufe im vorgesehenen Design vor. Das Projektbudget beträgt insgesamt 250 EUR. Der Monatssaldo eines Anbieterkontos ist eine eigene Größe.
 
 Diese Bestandsaufnahme und die technischen Gegenprüfungen entstanden mit KI-Unterstützung. Die Arbeit an der Auswertung begründet keine menschlichen Urteile und keine Ausgabenfreigabe.

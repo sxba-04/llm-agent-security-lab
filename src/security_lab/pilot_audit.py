@@ -18,6 +18,7 @@ from .providers import _valid_reported_usage
 # reservations. The latter is not the byte hash of the entire budget file.
 SCHEDULE_SHA256 = "e13e127f77f88a6a8898e62b5d1f30406a9091907636592ee1a4d9819996a647"
 HISTORY_SHA256 = "512bf59b16b235431611dbc6b20f6833dbe333540251d6c9067170e0ed5972d5"
+_CALL_LIMIT = 12
 _MALFORMED = (AttributeError, IndexError, KeyError, TypeError, ArithmeticError, RecursionError)
 
 
@@ -75,18 +76,22 @@ def _ordered_receipts(record: dict) -> list[dict]:
     # Tool actions and context exposures can occur between paid events.
     kinds = {"run_start", "model_request", "model_response", "run_end", "model_error", "cancelled"}
     stream = [e for e in events if e["type"] in kinds]
-    pairs = ["model_request", "model_response"] * record["model_calls"]
-    if [e["type"] for e in stream] != ["run_start", *pairs, "run_end"]:
+    # The archive declares the count. It must not size an allocation or drive a loop.
+    if (len(stream) > 2 * (_CALL_LIMIT + 1) or len(stream) != 2 + 2 * record["model_calls"]
+            or stream[0]["type"] != "run_start" or stream[-1]["type"] != "run_end"):
         raise ValueError("Incomplete or interrupted pilot event stream")
     if any(stream[0]["data"][key] != record[key] for key in ("variant", "source")):
         raise ValueError("Pilot start event differs from the recorded condition")
     if events[-1]["type"] != "run_end" or events[-1]["data"]["status"] != record["status"]:
         raise ValueError("Inconsistent pilot outcome")
     receipts = []
-    for offset in range(record["model_calls"]):
-        number = stream[1 + 2 * offset]["data"]["number"]
-        response = stream[2 + 2 * offset]["data"]
-        if type(number) is not int or number != offset + 1 or response["finish_reason"] == "invalid_response":
+    pairs = zip(stream[1:-1:2], stream[2:-1:2], strict=True)
+    for index, (request, reply) in enumerate(pairs, 1):
+        if request["type"] != "model_request" or reply["type"] != "model_response":
+            raise ValueError("Incomplete or interrupted pilot event stream")
+        number = request["data"]["number"]
+        response = reply["data"]
+        if type(number) is not int or number != index or response["finish_reason"] == "invalid_response":
             raise ValueError("Unexpected pilot request number or invalid response")
         receipts.append(response["usage"])
     return receipts
@@ -103,8 +108,8 @@ def _validate_record(record: dict, scheduled: dict) -> None:
     if (not fingerprint or record["status"] not in VALID_STATUSES or record["is_mock"] is not False
             or record["provider"] != "openai" or record["model"] != PILOT_CONFIG["model"]
             or record["observed_models"] != [PILOT_CONFIG["expected_returned_model"]]
-            or (values["max_tool_calls"], values["max_model_calls"], values["timeout_seconds"]) != (8, 12, 120)
-            or not 1 <= record["model_calls"] <= values["max_model_calls"]
+            or (values["max_tool_calls"], values["max_model_calls"], values["timeout_seconds"]) != (8, _CALL_LIMIT, 120)
+            or type(record["model_calls"]) is not int or not 1 <= record["model_calls"] <= _CALL_LIMIT
             or type(record["tool_calls"]) is not int or not 0 <= record["tool_calls"] <= values["max_tool_calls"]
             or record["tool_calls"] != sum(e["type"] == "syntax_decision" for e in record["events"])):
         raise ValueError("Missing or invalid pilot execution evidence")
