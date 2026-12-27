@@ -245,3 +245,35 @@ Die Laufumgebung bestand aus Linux, libseccomp, einem HTTP-CONNECT-Systemproxy f
 Der exklusive Ordner `runs/studies/dev-comparison-v2` bleibt auch bei Abbruch bestehen. Jede Modellanfrage erhält vor dem Versand eine Reservierung im bestehenden `runs/studies/budget.json`. Die Anwendung prüft Belege, Modell, Tarifklasse, Token, Reihenfolge und unveränderte Historie vor dem nächsten Lauf. Sie wiederholt keine Modellanfrage bei Fehlern. Eine unklare Abbuchung bleibt reserviert. Bei Störungen bleiben Startordner, Ledger, Protokolle und Teilergebnisse zusammen erhalten. Den tatsächlichen Verbrauch mit der Abrechnung abgleichen. Auch bestätigte Verweigerungen und ungünstige Antworten gehören zum Ergebnis. Ein gültiger technischer Abschluss belegt weder fachliche Richtigkeit noch menschliche Prüfung. Die Kontrolle gilt innerhalb des festgelegten Arbeitsbereichs. Sie kann weder parallele Nutzung anderer Projekte noch das Zurückspielen einer veralteten Kopie verhindern.
 
 Codex hat den Linux-Ablauf, die Offline-Tests und die Kostennachweise vorbereitet. Methodik und Grenzen stehen im [Vergleichsplan](comparison-readiness.md).
+
+## Abbruchprobe mit synthetischen Antworten
+
+Die [Abbruchprobe](../analysis/recovery_drill.py) prüft, was nach einem abrupten Prozessende erhalten bleibt. Sie benötigt weder Schlüssel noch alte Versuchsdaten. Pro Zeile startet ein eigener Python-Prozess mit einem neuen Buchungsprotokoll. Der reguläre Modelladapter erhält eine fest einprogrammierte Antwort über eine lokale Funktion. Die erfundenen Testbeträge gehören zu keiner Studienabrechnung.
+
+| Prüfpunkt | Letzter abgeschlossener Schritt | Buchung | Simulierter Versand | Quittung |
+|---|---|---|---|---|
+| `started` | Startbeleg gespeichert | leer | nein | nein |
+| `reserved` | Betrag reserviert | offen | nein | nein |
+| `sent` | Simulierter Versand vermerkt | offen | ja | nein |
+| `settled` | Verbrauch gebucht | abgerechnet | ja | nein |
+| `receipt` | Quittung gespeichert | abgerechnet | ja | ja |
+
+Der Controller gleicht Prüfpunkt und Prozess-ID ab, beendet den wartenden Kindprozess mit `kill()` und wartet auf dessen Ende. Dann prüft er Buchungen, Kennungen und Belege. Jede Probe wird mit ihren Originalbytes in eine eigene JSON-Datei gesichert und separat wiederhergestellt. Ein zweiter Start muss sowohl im ursprünglichen als auch im wiederhergestellten Ordner vor dem Modellschritt scheitern. Die Dateien müssen unverändert bleiben. Schon vor der ersten Reservierung schützt der beanspruchte Ordner. Nach der ersten Reservierung weist auch das Buchungsprotokoll den bereits verwendeten Plan ab.
+
+Im Projektstamm drei neue, getrennte Zielordner außerhalb von `runs/` wählen. Die Elternordner müssen existieren. In diesem Beispiel liegen alle drei lokal. Für einen Test der externen Sicherung das Sicherungsziel auf einem unabhängigen Datenträger wählen.
+
+```powershell
+uv sync --locked --extra web --group dev
+uv run --locked --extra web python -m analysis.recovery_drill run --directory ./probe-01 --backup ./sicherung-01
+```
+
+Den ausgegebenen Wert `index_sha256` unabhängig vom Sicherungsordner aufbewahren. Für die spätere Prüfung den Wert mit 64 Hexadezimalzeichen eingeben.
+
+```powershell
+$Pruefsumme = Read-Host "Getrennt aufbewahrter SHA-256-Wert"
+uv run --locked --extra web python -m analysis.recovery_drill verify --backup ./sicherung-01 --directory ./kontrolle-01 --index-sha256 $Pruefsumme
+```
+
+`verify` benötigt nur das Verzeichnis mit `recovery.json` und den fünf Sicherungsdateien sowie die getrennte Prüfsumme. Es prüft die Bindung aller Dateien, stellt die Belege neu her und berechnet die Tabellenwerte erneut. Dabei startet kein Kindprozess. Ohne vertrauenswürdige Referenz belegen die Prüfsummen keine Herkunft. Bei Fehlern alle Ordner erhalten. Ein neuer Pfad bezeichnet eine andere technische Probe.
+
+**Aussagegrenzen.** Die fünf Unterbrechungen liegen zwischen abgeschlossenen Schreibvorgängen. Die Probe umfasst weder einen Stromausfall noch den Ausfall der gesamten Laufumgebung. Die Probedateien verwenden exklusiv angelegte Dateien mit Synchronisation auf den Datenträger. Die atomare Veröffentlichung per Hardlink im echten Piloten, die Linux-Isolation und eine fortlaufende externe Sicherung bleiben eigenständige Prüfaufgaben. Das Format akzeptiert keine echten Kampagnen und hat keine Funktion zum Fortsetzen eines abgebrochenen Versuchs.

@@ -10,6 +10,8 @@ Für den anschließenden [Entwicklungspiloten](studienstand.md) erstellte Codex 
 
 Auf Sebastians Auftrag glich Codex mit parallelen Teilprüfungen die [Arbeitsweise](workflow.md), den [Freigabeumfang](freigaben.md), die Anleitung für ChatGPT und die Review-Vorgaben ab. Die wissenschaftlichen Bewertungsregeln blieben unverändert.
 
+Codex entwickelte die [Abbruchprobe](study-preflight.md#abbruchprobe-mit-synthetischen-antworten) mit getrennten KI-Beiträgen für den synthetischen Prozess, die Sicherung und die Ablaufprüfung. Die Tests erzwingen einen Prozessabbruch und prüfen die Belege und die Startsperre. Sie erzeugen weder Modellmessungen noch menschliche Urteile. Die offene Buchung des Entwicklungspiloten blieb unverändert.
+
 ## 22. Dezember 2026
 
 Codex überarbeitete die Versuchsplanung, die Ansicht gepaarter Raten und die
