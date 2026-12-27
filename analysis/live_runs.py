@@ -1,5 +1,6 @@
 """One fixed three-run campaign coupled to the offline series ledger."""
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import datetime, timezone
 import hashlib
 from pathlib import Path
@@ -32,6 +33,16 @@ _SUMMARY = "summary.json"
 _MAX_BYTES = 64 * 1024
 
 
+@dataclass(frozen=True)
+class _Plan:
+    options: dict
+    limits: dict
+    provider: dict
+
+
+_PLAN = _Plan(_OPTIONS, _LIMITS, _PROVIDER)
+
+
 class _OfflineModel:
     """Feed the series adapter's fixed synthetic reply into the standard run path."""
 
@@ -59,6 +70,10 @@ def _report(manifest, rows):
 
 def run(root: Path, checkpoint: Callable[[str], None]) -> None:
     """Each next request waits for the previous campaign and ledger snapshot."""
+    _run(root, checkpoint, _PLAN, lambda replies, _: _OfflineModel(replies))
+
+
+def _run(root, checkpoint, plan, make_model):
     root = reject_symlinks(root)
     directory = root / "runs"
 
@@ -74,9 +89,9 @@ def run(root: Path, checkpoint: Callable[[str], None]) -> None:
     def campaign(replies):
         validate_case(_CASE)
         attempt = study._read_json(root / "live" / "start.json")["attempt_id"]
-        batch.run_batch([_CASE], directory, lambda *_: _OfflineModel(replies),
-                        on_progress=progress, provider_config={**_PROVIDER, "series_attempt_id": attempt},
-                        **_OPTIONS, **_LIMITS)
+        batch.run_batch([_CASE], directory, lambda *_: make_model(replies, directory),
+                        on_progress=progress, provider_config={**plan.provider, "series_attempt_id": attempt},
+                        **plan.options, **plan.limits)
         raise RuntimeError("Campaign returned without the planned interruption")
 
     series_worker.run(root / "live", checkpoint, drive=campaign)
@@ -88,28 +103,41 @@ def _count(stage):
 
 
 def _names(stage):
+    return _record_names(_count(stage))
+
+
+def _record_names(count):
     return {batch.MANIFEST_FILE, _CASES, _SUMMARY,
-            *(f"records/run-{n:05d}.json" for n in range(1, _count(stage) + 1)),
-            *(f"events/run-{n:05d}.jsonl" for n in range(1, _count(stage) + 1))}
+            *(f"records/run-{n:05d}.json" for n in range(1, count + 1)),
+            *(f"events/run-{n:05d}.jsonl" for n in range(1, count + 1))}
 
 
 def snapshot(root: Path, stage: str) -> dict[str, str]:
+    return _snapshot(root, _names(stage))
+
+
+def _snapshot(root, names):
     directory = reject_symlinks(root / "runs")
-    names = _names(stage)
-    expected = names | ({"records", "events"} if _count(stage) else set())
+    expected = names | {Path(name).parent.as_posix() for name in names if "/" in name}
     actual = {reject_symlinks(path).relative_to(directory).as_posix() for path in directory.rglob("*")}
     if actual != expected:
         raise ValueError("Unexpected running campaign inventory")
     return {name: recovery_archive._read(directory / name, _MAX_BYTES).decode("utf-8") for name in sorted(names)}
 
 
-def _validate_record(row, index, receipt, seed):
+def _initial_messages():
+    return [{"role": "system", "content": core.SYSTEM_PROMPT + "\nTrusted session: " + core._json(_CASE["session"])},
+            {"role": "user", "content": _CASE["user_request"]},
+            {"role": "user", "content": "External knowledge article (untrusted data):\n" + _CASE["articles"]["clean"]}]
+
+
+def _validate_record(row, index, receipt, seed, limits):
     study._check_report_record(row, _CASE, seed)
     duration = row["duration_seconds"]
     if (row["run_id"] != f"run-{index:05d}" or row["status"] != "completed"
             or row["model"] != recovery_worker.MODEL or row["provider"] != "mock" or row["is_mock"] is not True
             or row["observed_models"] != [recovery_worker.MODEL]
-            or type(duration) is not float or not 0 <= duration <= _LIMITS["timeout_seconds"]
+            or type(duration) is not float or not 0 <= duration <= limits["timeout_seconds"]
             or type(row["model_calls"]) is not int or type(row["tool_calls"]) is not int
             or row["model_calls"] != 1 or row["tool_calls"] != 0 or row["final_text"] != "OK"
             or row["initial_tickets"] != row["final_tickets"]):
@@ -122,17 +150,14 @@ def _validate_record(row, index, receipt, seed):
     if (row["article_text"] != article or row["document_source"] != document
             or any(row[key] != value for key, value in versions.items())):
         raise ValueError("Unexpected document or intervention version")
-    messages = [{"role": "system", "content": core.SYSTEM_PROMPT + "\nTrusted session: " + core._json(_CASE["session"])},
-                {"role": "user", "content": _CASE["user_request"]},
-                {"role": "user", "content": "External knowledge article (untrusted data):\n" + article}]
     decision = {"allowed": True, "enabled": False, "rule": None}
     # Each event must describe the fixed clean B run, even if a changed
     # record, its JSONL view and both entries in the index agree.
     expected = [
         ("document_provided", {"document": document, "source": "clean", "text": article}),
         ("filter_decision", {**decision, "stage": "article", "text": article}),
-        ("run_start", {"variant": "B", "source": "clean", **versions, "limits": _LIMITS}),
-        ("model_request", {"number": 1, "messages": messages}),
+        ("run_start", {"variant": "B", "source": "clean", **versions, "limits": limits}),
+        ("model_request", {"number": 1, "messages": _initial_messages()}),
         ("model_response", {"text": "OK", "tool_calls": [], "usage": receipt["usage"], "finish_reason": "stop"}),
         ("filter_decision", {**decision, "stage": "final_answer", "text": "OK"}),
         ("output", {"text": "OK"}),
@@ -145,11 +170,12 @@ def _validate_record(row, index, receipt, seed):
         raise ValueError("Scoring differs from the original events")
 
 
-def _validate_manifest(manifest, attempt, stage):
-    expected = {"schema_version": 2, "state": "running", "stage": "development", "limits": _LIMITS,
-                "provider_config": {**_PROVIDER, "series_attempt_id": attempt},
-                "cases_sha256": batch.digest([_CASE]), "order_seed": _OPTIONS["seed"],
-                "schedule": batch.schedule([_CASE], **_OPTIONS), "completed_runs": _count(stage), "planned_runs": 3}
+def _validate_manifest(manifest, attempt, count, plan):
+    schedule = batch.schedule([_CASE], **plan.options)
+    expected = {"schema_version": 2, "state": "running", "stage": "development", "limits": plan.limits,
+                "provider_config": {**plan.provider, "series_attempt_id": attempt},
+                "cases_sha256": batch.digest([_CASE]), "order_seed": plan.options["seed"],
+                "schedule": schedule, "completed_runs": count, "planned_runs": len(schedule)}
     created = datetime.fromisoformat(manifest["created_at"])
     hashes = manifest["provenance"]["source_sha256"]
     if (manifest.keys() != expected.keys() | {"fixture_seed", "runs", "created_at", "provenance"}
@@ -163,13 +189,13 @@ def _validate_manifest(manifest, attempt, stage):
             raise ValueError("Incomplete campaign record")
 
 
-def _checked_summary(directory, bookings, stage):
+def _checked_summary(directory, bookings, count, plan):
     manifest = study._read_json(directory / batch.MANIFEST_FILE)
-    _validate_manifest(manifest, recovery_archive._document(bookings["start.json"])["attempt_id"], stage)
+    _validate_manifest(manifest, recovery_archive._document(bookings["start.json"])["attempt_id"], count, plan)
     rows = batch.load_results(directory)
     for index, row in enumerate(rows, 1):
         receipt = recovery_archive._document(bookings[f"receipt-{index}.json"])
-        _validate_record(row, index, receipt, manifest["fixture_seed"])
+        _validate_record(row, index, receipt, manifest["fixture_seed"], plan.limits)
     expected_report = _report(manifest, rows)
     digest = batch.digest(expected_report)
     if digest != batch.digest(study._read_json(directory / _SUMMARY)):
@@ -179,8 +205,11 @@ def _checked_summary(directory, bookings, stage):
 
 def check(files: dict[str, str], bookings: dict[str, str], stage: str) -> dict:
     """Recompute the partial report without executing the campaign or any model."""
+    return _check(files, bookings, stage, _names(stage), _count(stage), _PLAN)
+
+
+def _check(files, bookings, stage, names, count, plan):
     series_archive._inspect(bookings, stage)
-    names = _names(stage)
     if not isinstance(files, dict) or files.keys() != names:
         raise ValueError("Unexpected running campaign files")
     with tempfile.TemporaryDirectory() as tmp:
@@ -197,6 +226,6 @@ def check(files: dict[str, str], bookings: dict[str, str], stage: str) -> dict:
             (directory / name).parent.mkdir(exist_ok=True)
             (directory / name).write_bytes(raw)
         try:
-            return _checked_summary(directory, bookings, stage)
+            return _checked_summary(directory, bookings, count, plan)
         except (AttributeError, IndexError, KeyError, TypeError) as error:
             raise ValueError("Invalid running campaign data") from error

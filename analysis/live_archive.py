@@ -63,10 +63,7 @@ def _encode(data):
     return raw
 
 
-def write(path: Path, image_sha256: str, boot: dict, stages: dict[str, dict]) -> str:
-    """Publish a complete prefix to a fresh path. Keep the returned digest separately."""
-    path = vm_backup._path(path)
-    raw = _encode(_package(image_sha256, boot, stages))
+def _write_new(path, raw):
     with open(path, "xb", opener=lambda name, flags: os.open(name, flags, 0o600)) as stream:
         stream.write(raw)
         stream.flush()
@@ -75,6 +72,12 @@ def write(path: Path, image_sha256: str, boot: dict, stages: dict[str, dict]) ->
     if archive._read(path, _LIMIT) != raw:
         raise ValueError("Live backup changed during publication")
     return hashlib.sha256(raw).hexdigest()
+
+
+def write(path: Path, image_sha256: str, boot: dict, stages: dict[str, dict]) -> str:
+    """Publish a complete prefix to a fresh path. Keep the returned digest separately."""
+    path = vm_backup._path(path)
+    return _write_new(path, _encode(_package(image_sha256, boot, stages)))
 
 
 def check(path: Path, sha256: str) -> dict:
@@ -113,24 +116,21 @@ def _review(live, bookings):
             "restart_blocked": True, "other_plan_blocked": bool(pending)}
 
 
-def _verify(root, item, stage):
+def _verify(root, item, stage, *, runs=live_runs, marker=_MARKER):
     bookings = series_archive.snapshot(root / "live", stage)
-    files = live_runs.snapshot(root, stage)
+    files = runs.snapshot(root, stage)
     if item != {"bookings": bookings, "runs": files}:
         raise ValueError("Restored live evidence mismatch")
-    return {**_MARKER, "stage": stage, "attempt_id": archive._document(bookings["start.json"])["attempt_id"],
+    return {**marker, "stage": stage, "attempt_id": archive._document(bookings["start.json"])["attempt_id"],
             "restored_files": len(bookings) + len(files),
             "simulated_sends": sum(n.startswith("sent-") for n in bookings),
             "receipts": sum(n.startswith("receipt-") for n in bookings),
-            **_review(root / "live", bookings), **live_runs.check(files, bookings, stage)}
+            **_review(root / "live", bookings), **runs.check(files, bookings, stage)}
 
 
-def restore(path: Path, sha256: str, directory: Path) -> dict:
-    """Recover a verified prefix to a new directory without launching the VM or a model."""
-    drill._separate(directory, path)
-    package = check(path, sha256)
-    stage = next(reversed(package["stages"]))
-    item = package["stages"][stage]
+def _publish(package, directory, verify, recheck):
+    """Check a staged copy, recheck the complete source and install the start barrier first."""
+    stage, item = next(reversed(package["stages"].items()))
     with TemporaryDirectory(prefix=".live-", dir=directory.parent) as tmp:
         root = Path(tmp).resolve()
         for folder, files in (("live", item["bookings"]), ("runs", item["runs"])):
@@ -140,14 +140,25 @@ def restore(path: Path, sha256: str, directory: Path) -> dict:
                 if target.parent != base and not target.parent.exists():
                     drill._new_folder(target.parent)
                 worker.write_new(target, text.encode())
-        result = _verify(root, item, stage)
-        if archive._read(path, _LIMIT) != _encode(package):
-            raise ValueError("Live backup changed during recovery")
+        result = verify(root, item, stage)
+        recheck()
         target = drill._new_folder(directory)
         # Install the start barrier first. A failed publication must never be reused.
         for folder in ("live", "runs"):
             (root / folder).rename(target / folder)
             _sync_directory(target)
-        if _verify(target, item, stage) != result:
+        if verify(target, item, stage) != result:
             raise ValueError("Restored report changed during publication")
         return result
+
+
+def restore(path: Path, sha256: str, directory: Path) -> dict:
+    """Recover a verified prefix to a new directory without launching the VM or a model."""
+    drill._separate(directory, path)
+    package = check(path, sha256)
+
+    def recheck():
+        if archive._read(path, _LIMIT) != _encode(package):
+            raise ValueError("Live backup changed during recovery")
+
+    return _publish(package, directory, _verify, recheck)

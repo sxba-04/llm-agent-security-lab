@@ -11,11 +11,14 @@ import unittest
 from unittest.mock import patch
 from uuid import uuid4
 
-from analysis import live_drill as host, live_guest, vm_guest
+from analysis import live_drill as host, live_guest, live_runs, multi_drill, multi_runs, vm_guest
 from tests.test_vm_evidence import _boot
 
 
-class ActiveBackupTests(unittest.TestCase):
+class HostFrames(unittest.TestCase):
+    driver = live_runs
+    protocol = host.FullSnapshots
+
     @classmethod
     def setUpClass(cls):
         boot = _boot()
@@ -34,7 +37,7 @@ class ActiveBackupTests(unittest.TestCase):
               patch.object(vm_guest.check_worker_isolation, "run_probe", return_value=boot["isolation"]),
               patch("security_lab.providers._http_transport", side_effect=AssertionError)):
             try:
-                live_guest._capture(Path(tmp).resolve(), environment)
+                live_guest._capture(Path(tmp).resolve(), environment, driver=cls.driver)
             except SystemExit as error:
                 if error.code != 2 or "cut" not in cls.payloads:
                     raise
@@ -56,7 +59,10 @@ class ActiveBackupTests(unittest.TestCase):
 
     def _capture(self, courier):
         with patch.object(host, "_receive_copy", side_effect=courier):
-            return host._capture(self.process, self.root, self.image)
+            return host._capture(self.process, self.root, self.image, self.protocol)
+
+
+class ActiveBackupTests(HostFrames):
 
     def test_only_confirmed_checkpoints_advance_and_recovery_precedes_cold_inspection(self):
         log = []
@@ -139,3 +145,72 @@ class ActiveBackupTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "original evidence"):
             host.vm_evidence.check_cold_copy(self.payloads["boot"], self.payloads["cut"], cold,
                                               final["bookings"], "runs", final["runs"])
+
+
+class IncrementalBackupTests(HostFrames):
+    driver = multi_runs
+    protocol = multi_drill.Incremental
+
+    @staticmethod
+    def _copy(target, source, digest):
+        target.write_bytes(source.read_bytes())
+
+    def _recover(self, captured, courier):
+        disk = self.root / "disk.raw"
+        disk.write_bytes(bytes(512 * 1024))
+
+        def inspect(*args):
+            self.assertEqual(args[-1], "multi-inspect")
+            self.assertTrue((self.root / "restored" / "runs" / "partial.json").is_file())
+            return nullcontext(self.process)
+
+        with (patch.object(host, "_receive_copy", side_effect=courier),
+              patch.object(host.vm, "_SIZE", 512 * 1024),
+              patch.object(host.vm, "_machine", side_effect=inspect),
+              patch.object(host.vm, "_receive", return_value=(self.cold, b""))):
+            return host._recover(self.root, disk, captured, self.image, self.root / "image", self.protocol)
+
+    def test_partial_run_is_only_recovered_from_fresh_returns_of_all_packets(self):
+        captured = self._capture(self._copy)
+        rows = captured[2]
+        self.assertEqual([r["recovery"]["completed_runs"] for r in rows], [0, 0, 1, 1, 1, 1, 1])
+        self.assertEqual([r["recovery"]["incomplete_runs"] for r in rows][-3:], [1, 1, 1])
+        fetched = []
+
+        def post_cut(path, source, digest):
+            self.assertEqual(path.parent, self.root / "recovery")
+            fetched.append(path.name)
+            self._copy(path, source, digest)
+
+        report = self._recover(captured, post_cut)
+        self.assertEqual(fetched, [r["file"] for r in rows])
+        self.assertEqual(report["recovery"], rows[-1]["recovery"])
+        self.assertTrue(report["recovery"]["other_plan_blocked"])
+        self.assertEqual(report["recovery"]["receipts"], 2)
+        self.assertEqual(report["recovery"]["open_reservations"], 1)
+
+    def test_stale_reservation_after_first_turn_prevents_another_simulated_send(self):
+        def replay(path, source, digest):
+            if path.name == "06-reserved-3.json":
+                source = source.parent / "04-reserved-2.json"
+            self._copy(path, source, digest)
+
+        with self.assertRaises(ValueError):
+            self._capture(replay)
+        self.assertEqual(len(self.process.stdin.getvalue().splitlines()), 6)
+        self.assertFalse((self.root / "frames" / "reserved-3.frame").exists())
+        self.assertFalse((self.root / "outgoing" / "07-sent-3.json").exists())
+
+    def test_lost_packet_after_failure_cannot_be_substituted_from_earlier_checks(self):
+        captured = self._capture(self._copy)
+
+        def lost(path, source, digest):
+            if path.name == "05-receipt-2.json":
+                raise TimeoutError("Missing partial run")
+            self._copy(path, source, digest)
+
+        with self.assertRaises(TimeoutError):
+            self._recover(captured, lost)
+        self.assertTrue((self.root / "incoming" / "05-receipt-2.json").exists())
+        for name in ("restored", "inspect", "report.json"):
+            self.assertFalse((self.root / name).exists())

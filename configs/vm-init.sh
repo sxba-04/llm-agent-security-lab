@@ -24,14 +24,16 @@ case " $(busybox cat /proc/cmdline) " in
     *" lab=inspect "*) module=analysis.vm_guest; op=inspect ;;
     *" lab=live-capture "*) module=analysis.live_guest; op=capture ;;
     *" lab=live-inspect "*) module=analysis.live_guest; op=inspect ;;
+    *" lab=multi-capture "*) module=analysis.live_guest; op=multi-capture ;;
+    *" lab=multi-inspect "*) module=analysis.live_guest; op=multi-inspect ;;
     *) exit 2 ;;
 esac
 case "$op" in
-    capture)
+    capture|multi-capture)
         busybox mount -t ext4 -o nodev,nosuid,noexec /dev/vda /data
         busybox mkdir -m 700 /data/lab
         busybox chown 1000:1000 /data/lab ;;
-    inspect)
+    inspect|multi-inspect)
         busybox mount -t ext4 -o ro,nodev,nosuid,noexec /dev/vda /data ;;
     *) exit 2 ;;
 esac

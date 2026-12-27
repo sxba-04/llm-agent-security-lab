@@ -173,9 +173,11 @@ export function useResource<T>(path: string | null, poll = 0) {
   const generation = useRef(0);
   const [revision, setRevision] = useState(0);
   const refresh = useCallback(() => setRevision(v => v + 1), []);
+  // A change in polling cadence can arrive between pointer down and click.
+  // Keep the current resource mounted while fetching its final snapshot.
+  useEffect(() => { setData(null); setError(''); }, [path, revision]);
   useEffect(() => {
     const id = ++generation.current;
-    setData(null); setError('');
     if (!path) { setLoading(false); return; }
     const controller = new AbortController();
     let inFlight = false;
@@ -187,7 +189,10 @@ export function useResource<T>(path: string | null, poll = 0) {
         const value = await api<T>(path!, { signal: controller.signal });
         if (generation.current === id && !controller.signal.aborted) { setData(value); setError(''); }
       } catch (err) {
-        if (!controller.signal.aborted && generation.current === id) setError(message(err));
+        if (!controller.signal.aborted && generation.current === id) {
+          if (!poll) setData(null);
+          setError(message(err));
+        }
       } finally {
         if (!controller.signal.aborted && generation.current === id) setLoading(false);
         inFlight = false;
