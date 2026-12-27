@@ -95,8 +95,9 @@ class MultiRunTests(unittest.TestCase):
         for index, change in enumerate(changes):
             partial = deepcopy(original)
             change(partial)
+            changed_files = {**files, "partial.json": json.dumps(partial)}
             with self.subTest(index=index), self.assertRaisesRegex(ValueError, "partial"):
-                multi_runs.check({**files, "partial.json": json.dumps(partial)}, bookings, "sent-3")
+                multi_runs.check(changed_files, bookings, "sent-3")
 
     def test_missing_premature_and_unrelated_transcripts_are_rejected(self):
         history = capture(self.root)
