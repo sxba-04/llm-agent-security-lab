@@ -20,6 +20,10 @@ def _present(path: Path) -> bool:
 
 
 def _check_layout(root: Path, target: Path) -> None:
+    from .pilot_backup import DEV_DIRECTORY
+
+    if _present(root / DEV_DIRECTORY):
+        raise ValueError("The DEV comparison has claimed this workspace. Preserve its ledger and original evidence.")
     legacy = root / LEDGER_FILENAME
     shared = root / "studies/budget.json"
     for path in (legacy, shared):
@@ -41,6 +45,10 @@ def _check_receipts(root: Path, target: Path, reservations: dict) -> None:
     from .clean_b_evidence import verify_paid_attempt, verify_pilot_directory
     from .clean_b_run import LEDGER, PLAN_V1
 
+    from .pilot_backup import DEV_PLAN_SHA256
+
+    if any(entry.get("metadata", {}).get("study_plan_sha256") == DEV_PLAN_SHA256 for entry in reservations.values()):
+        raise ValueError("The ledger contains DEV comparison reservations. Reconcile the original attempt first.")
     if target == root / LEDGER:
         paid = verify_paid_attempt(root, expected_reservations=reservations)
         if paid is not None:

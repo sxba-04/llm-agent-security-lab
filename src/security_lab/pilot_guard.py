@@ -18,6 +18,15 @@ from .luna_pilot import MODEL
 from .providers import LUNA_REQUEST_OPTIONS
 
 
+REQUIRED_CHECKS = {
+    "parent_can_read_written_private_marker", "parent_can_read_written_input",
+    "host_tcp_nonce_before", "host_tcp_nonce_after", "distinct_namespaces",
+    "only_loopback_interface", "parent_tcp_unreachable", "private_absent_for_read_and_write",
+    "parent_marker_preserved", "input_read_only", "writable_output_returned",
+    "only_fixed_environment", "no_new_privileges", "no_permitted_effective_inheritable_or_ambient_caps",
+}
+
+
 # The 12 development pairs with the two wording changes in prepare_dev_revision.
 CASES_SHA256 = "bfb08bb239c7a64881b7037f994afe60f7a696c21f2c9ea28cdc1114e601bc19"
 ORDER_CEILING_EUR = Decimal("60.00")
@@ -27,7 +36,7 @@ PILOT_CONFIG = {
     "max_input_tokens": 32768, "max_completion_tokens": 1024, "max_requests": 1152,
     "timeout_seconds": 45, "run_budget_eur": str(PILOT_CAP_EUR),
     "input_eur_per_million": "0.15", "output_eur_per_million": "0.60",
-    "price_reference": "docs/comparison-readiness.md", "price_checked_on": "2026-11-19",
+    "price_reference": "docs/comparison-readiness.md", "price_checked_on": "2026-12-27",
 }
 _PROFILE = digest({"provider": "openai", **PILOT_CONFIG})
 

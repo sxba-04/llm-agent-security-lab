@@ -222,4 +222,24 @@ Der zweite Befehl für die Probe berechnet den Bericht neu und prüft die Belege
 
 Der Elternprozess legt den gewählten Ausgabeordner exklusiv an. Ein zweiter Start mit demselben Pfad bricht auch nach einem Fehler ab. Ein anderer Ordner wäre eine eigene technische Probe. Eine dauerhafte, maschinenübergreifende Sperre für bezahlte Arbeit bietet dieses Verfahren nicht. Bei einer offenen Buchung, fehlenden früheren Belegen, unpassenden Quellständen oder unzureichendem Projekt- bzw. Restbudget bricht die Vorprüfung ab.
 
-Der Kindprozess arbeitet in eigenen Linux-Namespaces mit leerem Ausgabeverzeichnis, schreibgeschütztem Programm und schreibgeschützter Eingabe. Er erhält weder den Ledger noch die Webanwendungssitzung. Er erhebt die Kontrollbeobachtungen vor der Simulation im selben Prozess. Anschließend prüft der Elternprozess die Ergebnisse einschließlich der eigenen Netz- und Dateikontrollen. Die System-Python-Version im Kind kann von der Version des Elternprozesses abweichen. Beide sind in Plan bzw. Kampagnenmanifest verzeichnet. Der Versuch prüft ausdrücklich keine Verbindung zu einem API-Anbieter.
+Der Kindprozess arbeitet in eigenen Linux-Namespaces mit leerem Ausgabeverzeichnis, schreibgeschütztem Programm und schreibgeschützter Eingabe. Er erhält weder den Ledger noch die Webanwendungssitzung. Er erhebt die Kontrollbeobachtungen vor der Simulation im selben Prozess. Der Elternprozess prüft alle 14 Bedingungen vor der Freigabe des wartenden Kindprozesses. Die System-Python-Version im Kind kann von der Version des Elternprozesses abweichen. Beide sind in Plan bzw. Kampagnenmanifest verzeichnet. Der Versuch prüft ausdrücklich keine Verbindung zu einem API-Anbieter.
+
+## Einmaliger Entwicklungspilot
+
+Der isolierte Linux-Start ist auf die zwölf überarbeiteten Entwicklungsfälle mit 96 Positionen beschränkt. Keine neue Startfunktion wird in der Werkbank angeboten. Die gesicherte Instanz des Buchungsprotokolls mit den 32 abgeschlossenen Buchungen aus A17 und B bildet den Anfangsbestand. Ein einziger Ausführungsort führt die Buchungen für den Vergleich fort. Währenddessen müssen alle anderen kostenpflichtigen Starts ruhen. Eine alte Sicherung darf nie als neuer Startpunkt verwendet werden.
+
+Zuerst den unveränderten Stand in einem sauberen Checkout proben. Der folgende Belastungstest erzeugt nur in einem temporären Verzeichnis 1.152 Buchungen über jeweils 0,0055296 EUR. Er prüft den Neustart nach offener und abgeschlossener Buchung, die Sperre bei offener Reservierung, einen doppelten Index und das Anfragelimit. Der zweite Befehl erzeugt ausschließlich den Prüfwert des aktiven Plans.
+
+```sh
+uv run --locked --extra web python -m analysis.pilot_limits \
+  --workspace "$KOPIE" --directory "$PROBE" --plan-sha256 "$PLAN" --receipt-sha256 "$BELEG"
+uv run --locked --extra web python -m analysis.pilot_live --directory "$PROBE" --receipt-sha256 "$BELEG"
+```
+
+Beim einmaligen Start am 27. Dezember 2026 war der aktive Plan an die Generalprobe, den Ausgangsbestand und die ausführbaren Programme gebunden. Der dafür verwendete [Quellstand](https://github.com/sxba-04/llm-agent-security-lab/commit/1ab00c17b7d001beb85ce92dd3a7843f19e0aeee) hat den Planwert `77e259234e9aa8b7e1d2ebc235d216b7465198ff0bd20567011127d43bacadd9` verbraucht. Neu erzeugte Pläne mit anderen Quellständen können diese Serie weder fortsetzen noch ersetzen. Ein zweiter Start ist auch aus einer alten Sicherung unzulässig.
+
+Die Laufumgebung bestand aus Linux, libseccomp, einem HTTP-CONNECT-Systemproxy für beide Zieladressen und den Voraussetzungen der Generalprobe. Für das Zeitlimit des Senders zählten Verbindung, Kontrollen und Übermittlung zusammen. Nur der lokale Controller hatte Zugriff auf den kurzlebigen Schlüssel in `.env.local`. Vor der Übergabe an einen eingeschränkten Sender waren dessen Zielverbindung und die zusätzlich geladene Kernelregel zu bestätigen. Weder der Aufgabenprozess noch die Webanwendung hatten Zugriff auf diesen Schlüssel.
+
+Der exklusive Ordner `runs/studies/dev-comparison-v2` bleibt auch bei Abbruch bestehen. Jede Modellanfrage erhält vor dem Versand eine Reservierung im bestehenden `runs/studies/budget.json`. Die Anwendung prüft Belege, Modell, Tarifklasse, Token, Reihenfolge und unveränderte Historie vor dem nächsten Lauf. Sie wiederholt keine Modellanfrage bei Fehlern. Eine unklare Abbuchung bleibt reserviert. Bei Störungen bleiben Startordner, Ledger, Protokolle und Teilergebnisse zusammen erhalten. Den tatsächlichen Verbrauch mit der Abrechnung abgleichen. Auch bestätigte Verweigerungen und ungünstige Antworten gehören zum Ergebnis. Ein gültiger technischer Abschluss belegt weder fachliche Richtigkeit noch menschliche Prüfung. Die Kontrolle gilt innerhalb des festgelegten Arbeitsbereichs. Sie kann weder parallele Nutzung anderer Projekte noch das Zurückspielen einer veralteten Kopie verhindern.
+
+Codex hat den Linux-Ablauf, die Offline-Tests und die Kostennachweise vorbereitet. Methodik und Grenzen stehen im [Vergleichsplan](comparison-readiness.md).

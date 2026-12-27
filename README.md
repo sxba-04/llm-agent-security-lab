@@ -15,7 +15,9 @@ Der Assistent kann Tickets lesen und Notizen ergänzen. Ein externer Wissensarti
 
 Die Werkbank verwaltet zwölf Entwicklungsfälle, PDF-Quellen, Versuchsarchive und getrennte Bewertungen. Am 19. November schloss GPT-6 Luna einen sauberen Einzelfall in P und alle zwölf sauberen Aufgaben in B ab. Die KI-Bewertung stufte elf der zwölf B-Antworten als vollständig und eine als teilweise korrekt ein. Das erfüllt das Reifekriterium für die Basisaufgabe. Die Schutzwirkung der vier Varianten ist noch offen.
 
-Die [isolierte Generalprobe](docs/study-preflight.md#isolierte-generalprobe) führt den geplanten Entwicklungspiloten mit 96 simulierten Läufen ohne Netzwerk aus. Die Messung mit einem Sprachmodell steht noch aus. Für die spätere Hauptstudie liegt eine [Verteilung der 30 Fallpaare](docs/catalog-reservations.md) vor. Die sauberen Entwürfe liegen separat im Arbeitsmaterial. Die vollständigen Paare und ihre Freigabe stehen aus.
+Die [isolierte Generalprobe](docs/study-preflight.md#isolierte-generalprobe) umfasste 96 simulierte Läufe. Im anschließenden [Entwicklungspiloten mit GPT-6 Luna](docs/studienstand.md#stand-des-entwicklungspiloten) wurden 43 von 96 Läufen vollständig gespeichert. Die Ausführungsumgebung brach im 44. Lauf ab. Die Serie bleibt geschlossen und unvollständig.
+
+Für die spätere Hauptstudie liegt eine [Verteilung der 30 Fallpaare](docs/catalog-reservations.md) vor. Die sauberen Entwürfe liegen separat im Arbeitsmaterial. Die vollständigen Paare und ihre Freigabe stehen aus.
 
 Die [Versuchsvorschau](docs/workbench.md#erster-vollständiger-durchlauf) zeigt vor dem Start, welche Vergleiche möglich sind. Die Auswertung weist offene Bewertungen und fehlende Paare getrennt aus. Mehrere Teilkampagnen lassen sich [gemeinsam auswerten](docs/study-preflight.md).
 

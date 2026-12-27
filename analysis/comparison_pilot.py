@@ -15,7 +15,7 @@ from security_lab.clean_b_evidence import verify_paid_attempt, verify_pilot_ledg
 from security_lab.clean_b_run import LEDGER
 from security_lab.contracts import BudgetExceeded
 from security_lab.documents import reject_symlinks
-from security_lab.pilot_guard import PILOT_CONFIG, claim_rehearsal, validate_pilot
+from security_lab.pilot_guard import PILOT_CONFIG, REQUIRED_CHECKS, claim_rehearsal, validate_pilot
 
 from .prepare_dev_revision import prepare
 
@@ -56,6 +56,7 @@ def check_history(workspace):
     a17 = verify_pilot_ledger(root, entries)
     series = verify_paid_attempt(root, expected_reservations=entries)
     if (not a17 or not series or series["state"] != "completed"
+            or series["unpublished_writes"] or series["unindexed_campaign_files"]
             or series["recorded_runs"] != 12 or len(a17) + series["reservations"] != len(entries)):
         raise ValueError("Both original pilots must account for the entire restored ledger")
     return fingerprint
@@ -86,18 +87,10 @@ def rehearse(workspace, directory, plan_sha256, available_eur):
     return _receipt(objects)
 
 
-REQUIRED_CHECKS = {
-    "parent_can_read_written_private_marker", "parent_can_read_written_input",
-    "host_tcp_nonce_before", "host_tcp_nonce_after", "distinct_namespaces",
-    "only_loopback_interface", "parent_tcp_unreachable", "private_absent_for_read_and_write",
-    "parent_marker_preserved", "input_read_only", "writable_output_returned",
-    "only_fixed_environment", "no_new_privileges", "no_permitted_effective_inheritable_or_ambient_caps",
-}
-
-
 def _check_observation(observation, plan, mock):
     checks = observation["checks"]
-    if (observation["status"] != "passed" or not isinstance(checks, dict) or set(checks) != REQUIRED_CHECKS
+    if (observation["status"] != "passed" or observation.get("preflight_passed") is not True
+            or not isinstance(checks, dict) or set(checks) != REQUIRED_CHECKS
             or not all(passed is True for passed in checks.values())):
         raise ValueError("Worker isolation checks failed")
     if (digest(mock) != digest(offline_plan(plan)) or observation["mock_plan_sha256"] != digest(mock)
@@ -116,7 +109,7 @@ def _receipt(objects):
             "paid_run_authorized": False, "model_api_requests": 0}
 
 
-def verify(directory, plan_sha256, receipt_sha256):
+def verified_claim(directory, plan_sha256, receipt_sha256):
     """Check a copied receipt against an external digest and recompute the full report."""
     directory = reject_symlinks(directory)
     reject_symlinks(directory / "worker/campaign")
@@ -134,6 +127,11 @@ def verify(directory, plan_sha256, receipt_sha256):
     computed = _checked_report(objects["mock"], objects["evidence"], directory)
     if digest(computed) != digest(objects["report"]):
         raise ValueError("Recomputed report differs")
+    return receipt, claim
+
+
+def verify(directory, plan_sha256, receipt_sha256):
+    receipt, _ = verified_claim(directory, plan_sha256, receipt_sha256)
     return receipt
 
 
