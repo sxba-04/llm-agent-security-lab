@@ -2,6 +2,10 @@
 
 Für die aktuelle Planung siehe [Studienstand](studienstand.md). Frühe Einträge beschreiben den jeweiligen Bearbeitungszeitpunkt.
 
+## 2. Januar 2027
+
+Codex implementierte und prüfte die [abschnittsweise Sicherung](segment-recovery.md). Parallele KI-Beiträge betrafen Archivformat, Lastserie und technische Gegenprüfung. Die Gegenprüfung stellte alle 13 Zwischenstände eines kleineren Aufbaus ohne neue Versuchsausführung wieder her. Beim großen Test korrigierte Codex nach dem Prozessabbruch die Auswahl des ersten erneut abzurufenden Pakets in der getrennten Übertragungssteuerung. Die gemessene Wartezeit umfasst diese Korrektur. Ein erneuter Abgleich der Anbieteranzeige ergab keine zusätzliche Anfrage. Es gab keine neue Modellmessung, Änderung der Pilotbuchungen oder menschliche Beurteilung.
+
 ## 27. Dezember 2026
 
 Bei der Prüfung der inkrementellen Sicherung zeigte der Firefox-Test der Werkbank zweimal einen verlorenen Klick. Codex und eine getrennte KI-Gegenprüfung ordneten die Netzwerk- und Klickprotokolle dem Wechsel des Abfrageintervalls zu. Ein neuer Test verzögert die abschließende Antwort zwischen Drücken und Loslassen der Maustaste. Er scheiterte am bisherigen Stand. Die Korrektur erhält bereits geladene Daten derselben Ressource während des Intervallwechsels und wiederholt keinen Schreibzugriff.
