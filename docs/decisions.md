@@ -150,3 +150,7 @@ Vor der nächsten simulierten Anfrage müssen sowohl der vorherige abgeschlossen
 ## Mehrere Anfragen je Lauf am 27. Dezember 2026
 
 Für die [zweite aktive Probe](multi-recovery.md) wird die erste Antwort des offenen Laufs zusammen mit dem Werkzeugrücklauf separat gesichert. Die nächste Anfrage wartet auf die Bestätigung dieser Teilakte und der nächsten Reservierung. Ein Teilbeleg erhält keine Abschlusswertung. Die externe Ablage erhält pro Stand nur neue und geänderte Dateien. Die Abhängigkeit von allen Vorgängern begrenzt die Länge sinnvoller Sicherungsabschnitte. Für den späteren Betrieb sind vollständige Zwischenstände zu prüfen.
+
+## Sicherungsabschnitte am 2. Januar 2027
+
+Bei der [Lastprobe](segment-recovery.md) begrenzen eigenständige Vollstände die Zahl der zur Wiederherstellung benötigten Pakete. Die aktuelle Referenzsumme wird außerhalb der Paketfolge festgehalten. Bei einem fehlenden Paket im aktuellen Abschnitt bricht die Wiederherstellung ab. Ältere Stände dienen nur der Diagnose. Ein automatisches Zurückfallen auf einen älteren Stand könnte eine bereits begonnene Anfrage verdecken. Den Abstand von 120 simulierten Läufen verwenden wir ausschließlich für die Größenprobe. Vor einer bezahlten Anfrage bleibt die Bestätigung der zugehörigen Buchungen und Belege erforderlich.

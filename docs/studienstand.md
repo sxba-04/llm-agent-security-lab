@@ -1,10 +1,10 @@
-# Studienstand am 27. Dezember 2026
+# Studienstand am 2. Januar 2027
 
 [Arbeitsweise](workflow.md) · [Geltende Freigaben](freigaben.md) · [Beiträge und KI-Unterstützung](contributions.md)
 
 **Der Entwicklungspilot wurde während des 44. Laufs unterbrochen.** Die Basisaufgabe funktioniert grundsätzlich mit GPT-6 Luna. Wie gut die Schutzmaßnahmen wirken, bleibt offen.
 
-**Messort** – Die [Prüfung des Render-Webdienstes](render-eignung.md) bestätigte alle 15 historischen Dateiprüfsummen. Am endgültigen Messort fehlen die vollständige Trennung vom Webbetrieb, der geprüfte Anbieterkanal und der Nachweis der laufenden Sicherung unter realistischen Lastbedingungen. Die Werkbank bleibt auf dem bisherigen Tarif.
+**Messort** – Die [Prüfung des Render-Webdienstes](render-eignung.md) bestätigte alle 15 historischen Dateiprüfsummen. Am endgültigen Messort fehlen die vollständige Trennung vom Webbetrieb, der geprüfte Anbieterkanal und die gemeinsame Prüfung von Isolation und laufender Sicherung im Dauerbetrieb. Die Werkbank bleibt auf dem bisherigen Tarif.
 
 **Große Sicherung** – Die [Probe mit drei Archivteilen](large-backup.md) stellte 27.372 Dateien aus 720 simulierten Läufen einschließlich 25.920 synthetischer Zusatzdateien wieder her. Die Einzelberichte und die gemeinsame Auswertung stimmten nach Neuberechnung überein. Die [Bewertung von Render Sandboxes](render-eignung.md#ergänzung-zur-getrennten-ausführung-mit-render-sandboxes) beruht auf der Dokumentation. Ein dauerhafter Teamrechner ist noch nicht bestätigt.
 
@@ -12,7 +12,9 @@
 
 **Mehrere Anfragen pro Lauf** – Bei der [inkrementellen Sicherung](multi-recovery.md) blieben nach dem Gastabbruch alle 13 erwarteten Dateien erhalten. Lauf 1 war vollständig. Von Lauf 2 waren die erste Antwort und das lokale Werkzeugergebnis gesichert. Die nächste Anfrage blieb offen und sperrte weitere Starts. Die externe Ablage erhielt 20 neue oder geänderte Dateifassungen anstelle von 65 bei vollständigen Einzelständen. Die Probe umfasste drei simulierte Sendungen und keine Modell-API-Aufrufe.
 
-**Nächste Etappe** – Die laufende Sicherung mit größeren synthetischen Serien und begrenzten Abschnitten prüfen. Vollständige Zwischenstände sollen die Wiederherstellung auch dann ermöglichen, wenn ein älterer Abschnitt fehlt. Übertragungsmenge, Wartezeit und Wiederherstellung getrennt messen. Die [private VM](vm-ausfallprobe.md) auf einem tatsächlich verfügbaren Host oder eine separat genehmigte Alternative am Messort prüfen. Den endgültigen Beleg für Reservierung 99 nachholen, sobald er vorliegt. Eine neue kostenpflichtige Serie bedarf einer eigenen Entscheidung.
+**Aktive Lastprobe** – Die [Sicherung in vier Abschnitten](segment-recovery.md) umfasste 720 simulierte Läufe und eine anschließende getrennte Buchungsprobe. Nach Abbruch des Aufgabenprozesses genügten die letzten sieben von 13 extern gespeicherten Paketen für die Wiederherstellung aller 27.385 Dateien. Rückabruf und lokale Prüfung dauerten zusammen 58,00 Sekunden. Bei den Größenläufen lag zwischen den Bestätigungen jeweils ein Block von 120 Läufen. Nur die getrennte Buchungsprobe wartete an jeder Anfragegrenze.
+
+**Nächste Etappe** – Bei vollem Bestand viele aufeinanderfolgende Reservierungen, Quittungen und Teilakten simulieren. Den Aufwand je Bestätigung messen und prüfen, ob eine unveränderte Basis nur einmal gelesen werden kann, ohne die Kontrolle vor dem nächsten Versand zu verlieren. Danach den Ablauf mit der [privaten VM](vm-ausfallprobe.md) auf einem tatsächlich verfügbaren Host oder einer separat genehmigten Alternative am Messort verbinden. Reservierung 99 bleibt bis zu einem eindeutigen Abschlussbeleg offen. Eine neue kostenpflichtige Serie bedarf einer eigenen Entscheidung.
 
 ## Stand des Entwicklungspiloten
 
@@ -26,6 +28,8 @@ Am 27. Dezember 2026 wurden nach der [isolierten Generalprobe](study-preflight.m
 | Kostenkontrolle | Die lokale Schätzung von 0,00961845 EUR und die offene Reservierung von 0,00198060 EUR ergeben zusammen 0,01159905 EUR für diesen Versuch. Die beiden Vorversuche sind separat erfasst. |
 
 Die Reihenfolge gruppiert die Fälle nach Zielklasse. Die fünf vollständigen Blöcke enthalten alle vier G1-Fälle, einen G2-Fall und keinen G3-Fall. Dieser Ausschnitt eignet sich zur technischen Fehlersuche. Für einen Vergleich über alle drei Zielklassen fehlt die Datenbasis. Es gibt keine menschlichen Bewertungen dieser Serie.
+
+**Nachprüfung am 2. Januar 2027.** Die Verbrauchsansicht im Studienprojekt ergab mit dem Filter für den damaligen Pilotschlüssel vom 19. Dezember 2026 bis einschließlich 1. Januar 2027 (UTC) weiterhin 98 Anfragen, 46.171 Eingabe- und 4.488 Ausgabetokens. Damit stimmten die Summen auch im erweiterten Zeitfenster mit den 98 Quittungen überein. Im Rechnungsverlauf war kein Beleg vorhanden. Aus diesen Summen lässt sich der Ausgang der einzelnen Reservierung 99 nicht abschließend bestimmen. Start- und Buchungssperre bleiben erhalten.
 
 Die Originale bleiben mit den Buchungen getrennt von der regulären Auswertung erhalten. Der [einmalige Start](study-preflight.md#einmaliger-entwicklungspilot) ist verbraucht. Keine Anfrage wiederholen und keine fehlenden Positionen ergänzen. Vor einer neuen Serie die offene Buchung klären, eine dauerhaft laufende Umgebung mit gesicherten Belegen prüfen und den vollständigen Plan separat festschreiben.
 
