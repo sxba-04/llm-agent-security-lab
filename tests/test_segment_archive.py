@@ -72,8 +72,9 @@ class SegmentArchiveTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     archive.recover(folder, 13, tip)
                 path.write_bytes(self.packets[number])
+        older_tip = _sha(self.packets[12])
         with self.assertRaises(ValueError):
-            archive.recover(folder, 13, _sha(self.packets[12]))
+            archive.recover(folder, 13, older_tip)
         (folder / archive.filename(6)).write_bytes(self.packets[6])
         with self.assertRaises(ValueError):
             archive.recover(folder, 13, tip)
@@ -88,8 +89,9 @@ class SegmentArchiveTests(unittest.TestCase):
             with self.subTest(difference=difference):
                 raw = _packet({**original, **difference})
                 (folder / archive.filename(8)).write_bytes(raw)
+                tip = _sha(raw)
                 with self.assertRaises(ValueError):
-                    archive.recover(folder, 8, _sha(raw))
+                    archive.recover(folder, 8, tip)
 
     def test_noncanonical_invalid_truncated_and_concatenated_inputs(self):
         folder = self.publish(7)
@@ -98,16 +100,18 @@ class SegmentArchiveTests(unittest.TestCase):
         for raw in (b"[]", gzip.compress(b"[]"), packet[:-1], packet + packet, packet + b"\0",
                     gzip.compress(body + b" "), gzip.compress(b'{"kind":1,' + body[1:])):
             (folder / archive.filename(7)).write_bytes(raw)
+            tip = _sha(raw)
             with self.assertRaises(ValueError):
-                archive.recover(folder, 7, _sha(raw))
+                archive.recover(folder, 7, tip)
 
     def test_limits_apply_across_deltas(self):
         folder = self.publish(8)
+        tip = _sha(self.packets[8])
         combined = sum(len(gzip.decompress(self.packets[i])) for i in (7, 8))
         for limit, value in (("MAX_FILES", 8), ("MAX_BYTES", sum(map(len, self.states[7].values()))),
                              ("_JSON", combined - 1)):
             with self.subTest(limit=limit), patch.object(archive, limit, value), self.assertRaises(ValueError):
-                archive.recover(folder, 8, _sha(self.packets[8]))
+                archive.recover(folder, 8, tip)
 
     def test_writer_refuses_unsafe_names_ambiguous_paths_and_invalid_chains(self):
         files = self.states[1]

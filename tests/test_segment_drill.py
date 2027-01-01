@@ -62,5 +62,6 @@ class SegmentDrillTests(unittest.TestCase):
     def test_old_evidence_cannot_be_substituted_at_a_new_base(self):
         with self.assertRaises(ValueError):
             drill._unchanged({"volume/record.json": b"old"}, {"volume/record.json": b"other"}, 3)
+        inside_checkout = Path(drill.__file__).resolve().parent / "runs"
         with self.assertRaises(ValueError):
-            drill._outside(Path(drill.__file__).resolve().parent / "runs")
+            drill._outside(inside_checkout)
